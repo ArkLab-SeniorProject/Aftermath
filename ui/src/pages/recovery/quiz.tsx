@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
 import {
   Alert,
@@ -50,12 +50,19 @@ const TOTAL_STEPS_LOGGED_IN = 7; // steps 0-6
 const TOTAL_STEPS_LOGGED_OUT = 9; // steps 0-6 + name (7) + ending (8)
 
 const TIMELINE_OPTIONS = [
+  { value: 'happeningNow', label: "It's happening now or happened in the last few days" },
   { value: 'lt6months', label: 'Less than 6 months' },
   { value: '6to12months', label: '6 to 12 months' },
   { value: '1to3years', label: '1 to 3 years' },
-  { value: 'gt3years', label: 'More than 3+ years' },
+  { value: 'gt3years', label: 'More than 3 years' },
   { value: 'unsure', label: "I'm not sure" },
 ];
+
+interface RecoveryQuizRouteState {
+  answers?: RecoveryQuizAnswers;
+  situationId?: string | null;
+  step?: number;
+}
 
 type DisasterChoice = Pick<DisasterOption, 'id' | 'title' | 'incidentBeginDate'>;
 
@@ -93,7 +100,8 @@ const HELP_OPTIONS = [
   },
   {
     value: 'unsure',
-    label: "I'm not sure yet",
+    label: "I'm not sure",
+    description: "We'll show you where to start.",
   },
 ];
 
@@ -122,31 +130,46 @@ const HOUSEHOLD_OPTIONS = [
   { value: 'prefer_not', label: 'Prefer not to say' },
 ];
 
-const DETAIL_GROUPS = [
+type DetailOption = [value: string, label: string];
+
+type DetailGroup = {
+  category: string;
+  label: string;
+  selection: 'single' | 'multiple';
+  hint?: string;
+  options: DetailOption[];
+  checkboxOptions?: DetailOption[];
+};
+
+const DETAIL_GROUPS: DetailGroup[] = [
   {
     category: 'home_repair',
-    label: 'Repairs',
+    label: 'What happened to your home?',
+    selection: 'single',
     options: [
       ['needs_repairs', 'My home needs repairs, but I can still live there'],
       ['uninhabitable', "I can't safely live there right now"],
       ['destroyed', 'My home was destroyed'],
-      ['mold', "There's water damage or mold"],
       ['debris', 'Trees or debris need to be cleared'],
     ],
   },
   {
     category: 'temporary_housing',
-    label: 'Housing',
+    label: 'Where are you staying right now?',
+    selection: 'single',
     options: [
-      ['displaced', 'I am staying with family, in a hotel, or in a shelter'],
-      ['shelter', 'I am in a shelter or have nowhere to stay'],
-      ['vehicle', 'I am staying in my car'],
-      ['moving', 'I also need to move or store my things'],
+      ['displaced', 'With family or friends'],
+      ['hotel_motel', 'In a hotel or motel'],
+      ['shelter', 'In a shelter'],
+      ['vehicle', 'In my car'],
+      ['nowhere_to_stay', "I don't have anywhere to stay right now"],
     ],
+    checkboxOptions: [['moving', 'I also need to move or store my things']],
   },
   {
     category: 'belongings_vehicles',
-    label: 'Belongings',
+    label: 'What was damaged or lost?',
+    selection: 'multiple',
     options: [
       ['belongings', 'Furniture, clothing or appliances'],
       ['work_tools', 'Tools or equipment I need for work'],
@@ -156,7 +179,8 @@ const DETAIL_GROUPS = [
   },
   {
     category: 'money_work',
-    label: 'Money and work',
+    label: "What's going on with your work or money?",
+    selection: 'multiple',
     options: [
       ['lost_work', 'I lost work or income'],
       ['self_employed', "I work for myself and can't work right now"],
@@ -166,25 +190,45 @@ const DETAIL_GROUPS = [
   },
   {
     category: 'utilities',
-    label: 'Utilities',
+    label: "What's out at your home right now?",
+    selection: 'multiple',
+    hint: "Choose each one that's out, even if a generator is covering it for now.",
     options: [
       ['no_power', 'Power'],
-      ['no_water', 'Running water, or water that is safe to drink'],
+      ['no_water', "Running water, or water that's safe to drink"],
       ['no_heat', 'Heat or gas'],
       ['generator', "I'm using a generator or plan to use one"],
     ],
   },
   {
     category: 'health_support',
-    label: 'Health',
+    label: 'Which of these apply to you?',
+    selection: 'multiple',
     options: [
-      ['medical', 'Someone close to me was hurt'],
+      ['medical', 'I or someone close to me was hurt in the disaster'],
       ['funeral', 'I need help paying for a funeral'],
       ['meds', 'I need to replace medicine or medical equipment'],
       ['talk', "I'd like someone to talk to"],
     ],
   },
 ];
+
+function normalizeHelpDetails(helpDetails: string[]): string[] {
+  let normalized = helpDetails;
+  for (const group of DETAIL_GROUPS) {
+    if (group.selection !== 'single') continue;
+    const selected = helpDetails.find((value) =>
+      group.options.some(([option]) => option === value)
+    );
+    if (selected) {
+      normalized = [
+        ...normalized.filter((value) => !group.options.some(([option]) => option === value)),
+        selected,
+      ];
+    }
+  }
+  return normalized;
+}
 
 export interface QuizLocation {
   zip?: string | null;
@@ -248,7 +292,7 @@ function loadAnonDraft(): RecoveryQuizAnswers | null {
       timeline: typeof draft.timeline === 'string' ? draft.timeline : '',
       disaster: typeof draft.disaster === 'string' ? draft.disaster : '',
       helpTypes: stringArray(draft.helpTypes),
-      helpDetails: stringArray(draft.helpDetails),
+      helpDetails: normalizeHelpDetails(stringArray(draft.helpDetails)),
       insurance: stringArray(draft.insurance),
       primaryResidence: typeof draft.primaryResidence === 'boolean' ? draft.primaryResidence : true,
       homeStatus: typeof draft.homeStatus === 'string' ? draft.homeStatus : '',
@@ -343,14 +387,16 @@ function QuizCard({ children }: { children: React.ReactNode }) {
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        bgcolor: colors.heroGray,
+        bgcolor: '#EAF4F8',
+        backgroundImage:
+          'linear-gradient(155deg, transparent 0 24%, rgba(108, 157, 177, 0.18) 24.1%, transparent 24.4%), linear-gradient(25deg, transparent 0 67%, rgba(108, 157, 177, 0.16) 67.1%, transparent 67.4%), linear-gradient(145deg, transparent 0 82%, rgba(108, 157, 177, 0.14) 82.1%, transparent 82.4%)',
       }}
     >
       <Box
         sx={{
           flexShrink: 0,
-          height: { xs: '14vh', md: '18vh' },
-          minHeight: { xs: 100, md: 140 },
+          height: { xs: '18vh', md: '20vh' },
+          minHeight: { xs: 120, md: 160 },
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'center',
@@ -372,7 +418,7 @@ function QuizCard({ children }: { children: React.ReactNode }) {
       <Box
         sx={{
           position: 'relative',
-          mt: { xs: -3, md: -4 },
+          mt: { xs: -2, md: -3 },
           borderRadius: { xs: '24px 24px 0 0', md: '32px 32px 0 0' },
           bgcolor: 'background.paper',
           zIndex: 1,
@@ -423,6 +469,7 @@ function StepWrapper({
 }
 
 export default function RecoveryQuiz() {
+  const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -486,8 +533,23 @@ export default function RecoveryQuiz() {
 
     async function load() {
       let loaded = false;
+      const resumeState = location.state as RecoveryQuizRouteState | null;
 
-      if (user) {
+      if (
+        resumeState?.answers &&
+        typeof resumeState.step === 'number' &&
+        Number.isInteger(resumeState.step)
+      ) {
+        setSituationId(resumeState.situationId ?? null);
+        setAnswers({
+          ...resumeState.answers,
+          helpDetails: normalizeHelpDetails(resumeState.answers.helpDetails),
+        });
+        setStep(resumeState.step);
+        loaded = true;
+      }
+
+      if (user && !loaded) {
         try {
           const { data } = await apolloClient.query<
             GetSituationsByUserQuery,
@@ -501,7 +563,10 @@ export default function RecoveryQuiz() {
             const record = data.getSituationsByUser[0];
             const restored = situationToQuizAnswers(record);
             setSituationId(record.id);
-            setAnswers(restored);
+            setAnswers({
+              ...restored,
+              helpDetails: normalizeHelpDetails(restored.helpDetails),
+            });
             setStep(deriveQuizStep(restored, true));
             loaded = true;
           }
@@ -525,7 +590,7 @@ export default function RecoveryQuiz() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [location.state, user]);
 
   // Geocode address/ZIP to get county FIPS codes
   const resolveLocation = async (): Promise<boolean> => {
@@ -599,6 +664,11 @@ export default function RecoveryQuiz() {
 
   const handleNext = async () => {
     if (step === 0 && !(await resolveLocation())) return;
+    if (step === 1 && answers.timeline === 'happeningNow') {
+      await persistAnswers(answers);
+      navigate('/recovery/stay-safe', { state: { answers, situationId } });
+      return;
+    }
     if (step < totalSteps - 1) {
       setStep((s) => s + 1);
     }
@@ -665,11 +735,6 @@ export default function RecoveryQuiz() {
   };
 
   const displayName = answers.name.trim() || 'friend';
-
-  const selectedHelpLabels = answers.helpTypes
-    .filter((v) => v !== 'unsure')
-    .map((v) => HELP_OPTIONS.find((o) => o.value === v)?.label)
-    .filter(Boolean);
 
   if (loading) {
     return (
@@ -931,12 +996,8 @@ export default function RecoveryQuiz() {
 
         {step === 4 && (
           <StepWrapper
-            question={
-              selectedHelpLabels.length > 0
-                ? `You indicated that you needed help with ${formatList(selectedHelpLabels)}.`
-                : "You indicated you're not sure what help you need yet."
-            }
-            hint='Choose everything that is true for you right now. You can change these answers later.'
+            question='Tell us a bit more.'
+            hint="Choose everything that's true for you right now, so we can show the guides that fit. You can change your answers any time in your profile."
           >
             <FormGroup>
               {answers.helpTypes.includes('unsure') ? (
@@ -947,10 +1008,56 @@ export default function RecoveryQuiz() {
                 DETAIL_GROUPS.filter(({ category }) => answers.helpTypes.includes(category)).map(
                   (group) => (
                     <Box key={group.category} sx={{ mb: 2 }}>
-                      <Typography variant='subtitle1' fontWeight={600}>
+                      <Typography variant='subtitle1' fontWeight={600} sx={{ mb: 0.5 }}>
                         {group.label}
                       </Typography>
-                      {group.options.map(([value, label]) => (
+                      {'hint' in group && group.hint && (
+                        <Typography variant='body2' color='text.secondary' sx={{ mb: 1 }}>
+                          {group.hint}
+                        </Typography>
+                      )}
+                      {group.selection === 'single' ? (
+                        <RadioGroup
+                          value={
+                            answers.helpDetails.find((value) =>
+                              group.options.some(([option]) => option === value)
+                            ) ?? ''
+                          }
+                          onChange={(event) => {
+                            const options = group.options.map(([value]) => value);
+                            setAnswers((prev) => ({
+                              ...prev,
+                              helpDetails: [
+                                ...prev.helpDetails.filter((value) => !options.includes(value)),
+                                event.target.value,
+                              ],
+                            }));
+                          }}
+                        >
+                          {group.options.map(([value, label]) => (
+                            <FormControlLabel
+                              key={value}
+                              value={value}
+                              control={<Radio />}
+                              label={label}
+                            />
+                          ))}
+                        </RadioGroup>
+                      ) : (
+                        group.options.map(([value, label]) => (
+                          <FormControlLabel
+                            key={value}
+                            control={
+                              <Checkbox
+                                checked={answers.helpDetails.includes(value)}
+                                onChange={() => toggleMulti('helpDetails', value)}
+                              />
+                            }
+                            label={label}
+                          />
+                        ))
+                      )}
+                      {group.checkboxOptions?.map(([value, label]) => (
                         <FormControlLabel
                           key={value}
                           control={
@@ -967,7 +1074,7 @@ export default function RecoveryQuiz() {
                 )
               )}
               <Typography variant='subtitle1' fontWeight={600}>
-                Insurance
+                Do you have any of these?
               </Typography>
               {[
                 ['ins_home', 'Home or renters insurance'],
@@ -1140,17 +1247,6 @@ export default function RecoveryQuiz() {
       </Box>
     </QuizCard>
   );
-}
-
-function formatList(items: (string | undefined)[]): string {
-  const filtered = items.filter(Boolean) as string[];
-  if (filtered.length === 0) return '';
-  if (filtered.length === 1) return `"${filtered[0]}"`;
-  if (filtered.length === 2) return `"${filtered[0]}" and "${filtered[1]}"`;
-  return `${filtered
-    .slice(0, -1)
-    .map((i) => `"${i}"`)
-    .join(', ')}, and "${filtered[filtered.length - 1]}"`;
 }
 
 function placeName(location: QuizLocation | null): string | null {

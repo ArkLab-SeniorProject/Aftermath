@@ -11,7 +11,9 @@ export default function LandingPage() {
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        bgcolor: colors.heroGray,
+        bgcolor: '#EAF4F8',
+        backgroundImage:
+          'linear-gradient(155deg, transparent 0 24%, rgba(108, 157, 177, 0.18) 24.1%, transparent 24.4%), linear-gradient(25deg, transparent 0 67%, rgba(108, 157, 177, 0.16) 67.1%, transparent 67.4%), linear-gradient(145deg, transparent 0 82%, rgba(108, 157, 177, 0.14) 82.1%, transparent 82.4%)',
       }}
     >
       {/* Hero header */}
@@ -89,7 +91,7 @@ export default function LandingPage() {
                 fontSize: { xs: '0.95rem', md: '1.05rem' },
               }}
             >
-              After a natural disaster, figuring out what to do next can feel overwhelming
+              After a natural disaster, figuring out what to do next can feel overwhelming.
             </Typography>
 
             <Typography

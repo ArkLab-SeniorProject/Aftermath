@@ -18,6 +18,7 @@ import Profile from './pages/profile';
 import RecoveryHub from './pages/recovery/index';
 import RecoveryQuiz from './pages/recovery/quiz';
 import RecoveryResources from './pages/recovery/resources';
+import StaySafe from './pages/recovery/stay-safe';
 import ResetPassword from './pages/reset-password';
 import Situation from './pages/situation';
 import StyleGuide from './pages/style-guide';
@@ -30,6 +31,7 @@ export default function App() {
           <Route index element={<Landing />} />
           <Route path='recovery' element={<RecoveryHub />} />
           <Route path='recovery/quiz' element={<RecoveryQuiz />} />
+          <Route path='recovery/stay-safe' element={<StaySafe />} />
           <Route path='recovery/resources' element={<RecoveryResources />} />
           <Route path='preparedness' element={<PreparednessHub />} />
           <Route path='preparedness/quiz' element={<PreparednessQuiz />} />

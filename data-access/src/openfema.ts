@@ -66,7 +66,13 @@ export async function getDisasterDeclarations({
 // ── Disasters for one county (used by the recovery quiz) ──
 
 // quiz timeline answer -> incident date window. "to" is exclusive
-export type QuizTimeline = 'lt6months' | '6to12months' | '1to3years' | 'gt3years' | 'unsure';
+export type QuizTimeline =
+  | 'happeningNow'
+  | 'lt6months'
+  | '6to12months'
+  | '1to3years'
+  | 'gt3years'
+  | 'unsure';
 
 function monthsAgo(months: number, from = new Date()): Date {
   const d = new Date(from);
@@ -77,6 +83,7 @@ function monthsAgo(months: number, from = new Date()): Date {
 export function timelineToWindow(timeline?: string | null): { from: Date; to?: Date } {
   const now = new Date();
   switch (timeline) {
+    case 'happeningNow':
     case 'lt6months':
       return { from: monthsAgo(7, now) }; // 1-month buffer for rough estimates
     case '6to12months':

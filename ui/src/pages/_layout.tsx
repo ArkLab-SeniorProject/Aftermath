@@ -11,6 +11,7 @@ const NO_NAV_ROUTES = [
   '/create-account',
   '/forgot-password',
   '/recovery/quiz',
+  '/recovery/stay-safe',
   '/preparedness/quiz',
 ];
 const GUEST_ONLY_ROUTES = ['/', '/login', '/create-account', '/forgot-password'];

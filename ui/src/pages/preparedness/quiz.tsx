@@ -34,6 +34,36 @@ const HOUSEHOLD_OPTIONS = [
   ['prefer_not', 'Prefer not to say'],
 ] as const;
 
+function PreparednessQuizShell({ children }: { children: React.ReactNode }) {
+  return (
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        bgcolor: '#EAF4F8',
+        backgroundImage:
+          'linear-gradient(155deg, transparent 0 24%, rgba(108, 157, 177, 0.18) 24.1%, transparent 24.4%), linear-gradient(25deg, transparent 0 67%, rgba(108, 157, 177, 0.16) 67.1%, transparent 67.4%), linear-gradient(145deg, transparent 0 82%, rgba(108, 157, 177, 0.14) 82.1%, transparent 82.4%)',
+      }}
+    >
+      <Box sx={{ flexShrink: 0, height: { xs: '18vh', md: '20vh' }, minHeight: 120 }} />
+      <Box
+        sx={{
+          flex: 1,
+          width: '100%',
+          maxWidth: 800,
+          mx: 'auto',
+          borderRadius: '32px 32px 0 0',
+          bgcolor: '#FFFFFF',
+          boxShadow: '0 -4px 24px rgba(28, 62, 77, 0.08)',
+        }}
+      >
+        {children}
+      </Box>
+    </Box>
+  );
+}
+
 export default function PreparednessQuiz() {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
@@ -71,18 +101,20 @@ export default function PreparednessQuiz() {
 
   if (step === 4) {
     return (
-      <PageContainer>
-        <Typography variant='h5' fontWeight={600} gutterBottom>
-          Your preparedness plan is ready
-        </Typography>
-        <Typography color='text.secondary' sx={{ mb: 3 }}>
-          We&apos;ll use your ZIP, home, and household answers to show checklists that fit your
-          home.
-        </Typography>
-        <Button variant='contained' onClick={() => navigate('/preparedness/checklist')}>
-          See my checklists
-        </Button>
-      </PageContainer>
+      <PreparednessQuizShell>
+        <PageContainer>
+          <Typography variant='h5' fontWeight={600} gutterBottom>
+            Your preparedness plan is ready
+          </Typography>
+          <Typography color='text.secondary' sx={{ mb: 3 }}>
+            We&apos;ll use your ZIP, home, and household answers to show checklists that fit your
+            home.
+          </Typography>
+          <Button variant='contained' onClick={() => navigate('/preparedness/checklist')}>
+            See my checklists
+          </Button>
+        </PageContainer>
+      </PreparednessQuizShell>
     );
   }
 
@@ -148,25 +180,27 @@ export default function PreparednessQuiz() {
   const canContinue = [zip.length === 5, !!home, household.length > 0, true][step];
 
   return (
-    <PageContainer>
-      <Box sx={{ mb: 4 }}>
+    <PreparednessQuizShell>
+      <PageContainer>
+        <Box sx={{ mb: 4 }}>
+          <Button
+            startIcon={<ArrowBack />}
+            onClick={() => (step ? setStep(step - 1) : navigate('/preparedness'))}
+          >
+            Back
+          </Button>
+        </Box>
+        {questions[step]}
         <Button
-          startIcon={<ArrowBack />}
-          onClick={() => (step ? setStep(step - 1) : navigate('/preparedness'))}
+          variant='contained'
+          fullWidth
+          sx={{ mt: 4 }}
+          disabled={!canContinue}
+          onClick={() => (step === 3 ? save() : setStep(step + 1))}
         >
-          Back
+          {step === 3 ? 'See my plan' : 'Next'}
         </Button>
-      </Box>
-      {questions[step]}
-      <Button
-        variant='contained'
-        fullWidth
-        sx={{ mt: 4 }}
-        disabled={!canContinue}
-        onClick={() => (step === 3 ? save() : setStep(step + 1))}
-      >
-        {step === 3 ? 'See my plan' : 'Next'}
-      </Button>
-    </PageContainer>
+      </PageContainer>
+    </PreparednessQuizShell>
   );
 }
