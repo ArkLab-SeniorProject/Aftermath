@@ -160,7 +160,7 @@ function toStyle(sx?: SxProp, defaults: StyleMap = {}): StyleObject {
 
 type BoxProps = Omit<React.HTMLAttributes<HTMLElement>, 'onSubmit' | 'onClick'> & {
   children?: React.ReactNode;
-  component?: keyof JSX.IntrinsicElements;
+  component?: keyof React.JSX.IntrinsicElements & string;
   sx?: SxProp;
   href?: string;
   target?: string;
@@ -202,7 +202,7 @@ const typographyVariants: Record<string, StyleMap> = {
   overline: { fontSize: '0.75rem', lineHeight: 1.5, textTransform: 'uppercase' },
 };
 
-const variantTags: Record<string, keyof JSX.IntrinsicElements> = {
+const variantTags: Record<string, keyof React.JSX.IntrinsicElements & string> = {
   h1: 'h1',
   h2: 'h2',
   h3: 'h3',
@@ -410,7 +410,7 @@ export function Paper({ sx, elevation: _elevation, variant: _variant, ...props }
 }
 
 type LinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'onSubmit'> & {
-  component?: keyof JSX.IntrinsicElements;
+  component?: keyof React.JSX.IntrinsicElements & string;
   variant?: string;
   underline?: 'always' | 'hover' | 'none';
   color?: string;
