@@ -231,7 +231,32 @@ const ANON_STORAGE_KEY = 'recovery_quiz_answers';
 function loadAnonDraft(): RecoveryQuizAnswers | null {
   try {
     const stored = localStorage.getItem(ANON_STORAGE_KEY);
-    if (stored) return JSON.parse(stored);
+    if (!stored) return null;
+
+    const parsed: unknown = JSON.parse(stored);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+
+    const draft = parsed as Partial<RecoveryQuizAnswers>;
+    const stringArray = (value: unknown): string[] =>
+      Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+
+    return {
+      ...EMPTY_ANSWERS,
+      ...draft,
+      zipCode: typeof draft.zipCode === 'string' ? draft.zipCode : '',
+      location:
+        draft.location && typeof draft.location === 'object' ? draft.location : null,
+      timeline: typeof draft.timeline === 'string' ? draft.timeline : '',
+      disaster: typeof draft.disaster === 'string' ? draft.disaster : '',
+      helpTypes: stringArray(draft.helpTypes),
+      helpDetails: stringArray(draft.helpDetails),
+      insurance: stringArray(draft.insurance),
+      primaryResidence:
+        typeof draft.primaryResidence === 'boolean' ? draft.primaryResidence : true,
+      homeStatus: typeof draft.homeStatus === 'string' ? draft.homeStatus : '',
+      household: stringArray(draft.household),
+      name: typeof draft.name === 'string' ? draft.name : '',
+    };
   } catch {
     /* ignore */
   }
