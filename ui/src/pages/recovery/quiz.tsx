@@ -244,15 +244,13 @@ function loadAnonDraft(): RecoveryQuizAnswers | null {
       ...EMPTY_ANSWERS,
       ...draft,
       zipCode: typeof draft.zipCode === 'string' ? draft.zipCode : '',
-      location:
-        draft.location && typeof draft.location === 'object' ? draft.location : null,
+      location: draft.location && typeof draft.location === 'object' ? draft.location : null,
       timeline: typeof draft.timeline === 'string' ? draft.timeline : '',
       disaster: typeof draft.disaster === 'string' ? draft.disaster : '',
       helpTypes: stringArray(draft.helpTypes),
       helpDetails: stringArray(draft.helpDetails),
       insurance: stringArray(draft.insurance),
-      primaryResidence:
-        typeof draft.primaryResidence === 'boolean' ? draft.primaryResidence : true,
+      primaryResidence: typeof draft.primaryResidence === 'boolean' ? draft.primaryResidence : true,
       homeStatus: typeof draft.homeStatus === 'string' ? draft.homeStatus : '',
       household: stringArray(draft.household),
       name: typeof draft.name === 'string' ? draft.name : '',
