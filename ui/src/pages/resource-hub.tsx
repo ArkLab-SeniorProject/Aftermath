@@ -223,7 +223,7 @@ export default function ResourceHub() {
   })();
 
   return (
-    <PageContainer showSignInBanner={false}>
+    <PageContainer>
       <PageHeader title='Resource hub' />
       <Box sx={{ mt: -2, mb: 2.5, display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Typography sx={{ fontSize: fontSizes.base, color: colors.mediumGray }}>
