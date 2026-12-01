@@ -119,7 +119,7 @@ const HOME_OPTIONS = [
 
 const HOUSEHOLD_OPTIONS = [
   { value: 'just_me', label: 'Just me' },
-  { value: 'partner', label: 'Partner or spouse' },
+  { value: 'partner', label: 'A partner or spouse' },
   { value: 'kids', label: 'Children' },
   { value: 'older', label: 'Someone 65 or older, including me' },
   { value: 'medical_needs', label: 'Someone with medical needs, including me' },
@@ -303,6 +303,22 @@ function loadAnonDraft(): RecoveryQuizAnswers | null {
     /* ignore */
   }
   return null;
+}
+
+function loadSavedQuizName(): string {
+  const recoveryName = loadAnonDraft()?.name.trim();
+  if (recoveryName) return recoveryName;
+
+  try {
+    const stored = localStorage.getItem('preparedness_quiz_answers');
+    if (!stored) return '';
+    const parsed: unknown = JSON.parse(stored);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return '';
+    const name = (parsed as { name?: unknown }).name;
+    return typeof name === 'string' ? name : '';
+  } catch {
+    return '';
+  }
 }
 
 function saveAnonDraft(answers: RecoveryQuizAnswers) {
@@ -565,6 +581,7 @@ export default function RecoveryQuiz() {
             setSituationId(record.id);
             setAnswers({
               ...restored,
+              name: loadSavedQuizName(),
               helpDetails: normalizeHelpDetails(restored.helpDetails),
             });
             setStep(deriveQuizStep(restored, true));
@@ -676,7 +693,7 @@ export default function RecoveryQuiz() {
 
   const handleBack = () => {
     if (step > 0) setStep((s) => s - 1);
-    else navigate('/recovery');
+    else navigate('/');
   };
 
   const handleClose = () => {
@@ -861,8 +878,8 @@ export default function RecoveryQuiz() {
           >
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <TextField
-                label='Street address (optional)'
-                placeholder='123 Main St'
+                label='Enter your street address (optional)'
+                placeholder='Ex. 123 Main St'
                 value={street}
                 onChange={(e) => setStreet(e.target.value.slice(0, 150))}
                 autoComplete='street-address'
@@ -870,7 +887,7 @@ export default function RecoveryQuiz() {
                 autoFocus
               />
               <TextField
-                label='ZIP Code'
+                label='Enter your zipcode'
                 placeholder='Ex. 90001'
                 value={answers.zipCode}
                 onChange={(e) => {
@@ -1156,7 +1173,7 @@ export default function RecoveryQuiz() {
 
         {step === 6 && (
           <StepWrapper
-            question='Who lives with you?'
+            question='Who’s in your home?'
             hint='This helps us point you to help that fits everyone in your home. Select all that apply.'
           >
             <FormGroup>
@@ -1183,10 +1200,10 @@ export default function RecoveryQuiz() {
             hint='Sharing your first name or nickname is optional. This helps us tailor the website to you.'
           >
             <Typography variant='body2' sx={{ mb: 1, fontWeight: 500 }}>
-              Name:
+              Name or nickname
             </Typography>
             <TextField
-              placeholder='Enter your name or nickname'
+              placeholder='Ex. Dahlia'
               value={answers.name}
               onChange={(e) => setAnswers((prev) => ({ ...prev, name: e.target.value }))}
               fullWidth
