@@ -17,6 +17,7 @@ type Context = { mongoDb: Db; userId?: string; role?: string };
 export function toSnakeCaseDoc(input: any, idFields: string[] = []) {
   const fieldMap: Record<string, string> = {
     firstName: 'first_name',
+    phoneNumber: 'phone_number',
     email: 'email',
     passwordHash: 'password_hash',
     userId: 'user_id',
@@ -81,9 +82,10 @@ export async function updateAndReturn(db: Db, collectionName: string, id: string
 function mapUser(doc: any) {
   return {
     id: String(doc._id),
-    username: doc.username,
+    username: doc.username ?? null,
     email: doc.email ?? null,
     firstName: doc.first_name ?? null,
+    phoneNumber: doc.phone_number ?? null,
     role: doc.role === 'admin' ? 'admin' : 'user',
     createdAt: doc.created_at ?? null,
     updatedAt: doc.updated_at ?? null,
@@ -147,15 +149,17 @@ export const mutationResolvers = {
   // Users
   createUser: async (_: unknown, args: any, ctx: Context) => {
     const input = args.input;
-    const existing = await ctx.mongoDb.collection('users').findOne({ username: input.username });
+    const normalizedEmail = input.email.toLowerCase().trim();
+    const existing = await ctx.mongoDb.collection('users').findOne({ email: normalizedEmail });
     if (existing) {
-      return { success: false, user: null, error: 'Username already taken' };
+      return { success: false, user: null, error: 'An account with this email already exists' };
     }
 
     const hashedPassword = await bcrypt.hash(input.passwordHash, BCRYPT_ROUNDS);
 
     const doc = toSnakeCaseDoc({
       ...input,
+      email: normalizedEmail,
       passwordHash: hashedPassword,
       role: 'user',
     });
@@ -171,26 +175,28 @@ export const mutationResolvers = {
       };
     } catch (err: any) {
       if (err.code === 11000) {
-        return { success: false, user: null, error: 'Username already taken' };
+        return { success: false, user: null, error: 'An account with this email already exists' };
       }
       throw err;
     }
   },
 
-  login: async (_: unknown, args: { username: string; password: string }, ctx: Context) => {
-    const doc = await ctx.mongoDb.collection('users').findOne({ username: args.username });
+  login: async (_: unknown, args: { email: string; password: string }, ctx: Context) => {
+    const doc = await ctx.mongoDb
+      .collection('users')
+      .findOne({ email: args.email.toLowerCase().trim() });
     if (!doc) {
-      return { success: false, user: null, token: null, error: 'Invalid username or password' };
+      return { success: false, user: null, token: null, error: 'Invalid email or password' };
     }
 
     const storedHash = doc.password_hash ?? doc.password;
     if (!storedHash) {
-      return { success: false, user: null, token: null, error: 'Invalid username or password' };
+      return { success: false, user: null, token: null, error: 'Invalid email or password' };
     }
 
     const valid = await bcrypt.compare(args.password, storedHash);
     if (!valid) {
-      return { success: false, user: null, token: null, error: 'Invalid username or password' };
+      return { success: false, user: null, token: null, error: 'Invalid email or password' };
     }
 
     return {
@@ -206,7 +212,18 @@ export const mutationResolvers = {
     if (authedUserId !== args.id) throw new Error('Not authorized');
 
     const input = { ...args.input };
+    if (typeof input.email === 'string') {
+      input.email = input.email.toLowerCase().trim();
+      const existing = await ctx.mongoDb.collection('users').findOne({
+        email: input.email,
+        _id: { $ne: new ObjectId(args.id) },
+      });
+      if (existing) throw new Error('An account with this email already exists');
+    }
     if (input.passwordHash) {
+      if (input.passwordHash.length < 6) {
+        throw new Error('Password must be at least 6 characters');
+      }
       input.passwordHash = await bcrypt.hash(input.passwordHash, BCRYPT_ROUNDS);
     }
     const fields = toSnakeCaseDoc(input);
@@ -226,7 +243,7 @@ export const mutationResolvers = {
     const doc = await ctx.mongoDb
       .collection('users')
       .findOne({ email: args.email.toLowerCase().trim() });
-    if (!doc) return true;
+    if (!doc) throw new Error('That email does not have an associated account');
 
     const resetToken = crypto.randomBytes(32).toString('hex');
     const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');

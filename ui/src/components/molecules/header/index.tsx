@@ -11,7 +11,7 @@ export function Header({ user }: HeaderProps) {
   const organization = user?.organization as Record<string, unknown> | undefined;
   const orgName = organization?.orgName ? String(organization.orgName).toUpperCase() : '';
   const userDisplayName = user
-    ? String(user.firstName ?? '').trim() || String(user.username ?? '').trim() || 'User'
+    ? String(user.firstName ?? '').trim() || String(user.email ?? '').split('@')[0] || 'User'
     : null;
 
   return (

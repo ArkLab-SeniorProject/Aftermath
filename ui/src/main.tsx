@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { Client as Styletron } from 'styletron-engine-atomic';
 import { Provider as StyletronProvider } from 'styletron-react';
+import 'material-symbols/outlined.css';
 import App from './App';
 import './index.css';
 import { baseWebTheme } from './theme';

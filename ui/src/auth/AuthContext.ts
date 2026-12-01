@@ -2,9 +2,10 @@ import { createContext } from 'react';
 
 export type User = {
   id: string;
-  username: string;
-  email?: string | null;
+  username?: string | null;
+  email: string;
   firstName?: string | null;
+  phoneNumber?: string | null;
   role: 'user' | 'admin';
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -13,14 +14,15 @@ export type User = {
 export interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  login: (username: string, password: string) => Promise<boolean>;
+  initializing: boolean;
+  login: (email: string, password: string) => Promise<boolean>;
   signup: (
-    username: string,
     email: string,
     firstName: string,
     password: string
   ) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
+  updateUserProfile: (updates: Partial<User>) => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);

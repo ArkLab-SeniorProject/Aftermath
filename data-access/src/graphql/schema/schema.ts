@@ -12,9 +12,10 @@ export const schema = gql`
   # ── User ──────────────────────────────────
   type User {
     id: ID!
-    username: String!
-    email: String
+    username: String
+    email: String!
     firstName: String
+    phoneNumber: String
     role: UserRole!
     createdAt: DateTime
     updatedAt: DateTime
@@ -28,16 +29,16 @@ export const schema = gql`
   }
 
   input CreateUserInput {
-    username: String!
     email: String!
     firstName: String
+    phoneNumber: String
     passwordHash: String!
   }
 
   input UpdateUserInput {
-    username: String
     email: String
     firstName: String
+    phoneNumber: String
     passwordHash: String
   }
 
@@ -248,6 +249,7 @@ export const schema = gql`
     # Users
     getUser(id: ID!): User
     getUserByUsername(username: String!): User
+    getUserByEmail(email: String!): User
     getUsers(limit: Int = 25, offset: Int = 0): [User!]!
     validateResetToken(token: String!): Boolean!
 
@@ -276,7 +278,7 @@ export const schema = gql`
   type Mutation {
     # Users
     createUser(input: CreateUserInput!): AuthPayload!
-    login(username: String!, password: String!): AuthPayload!
+    login(email: String!, password: String!): AuthPayload!
     updateUser(id: ID!, input: UpdateUserInput!): User!
     deleteUser(id: ID!): Boolean!
     forgotPassword(email: String!): Boolean!

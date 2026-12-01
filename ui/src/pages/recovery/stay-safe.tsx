@@ -1,6 +1,8 @@
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Box, Button, IconButton, Link, Typography } from '../../components/base-web';
 import { ArrowBack, Close } from '../../components/icons';
+import { CardShell } from '../../components/molecules/card-shell';
+import { colors } from '../../theme';
 import type { RecoveryQuizAnswers } from './quiz';
 
 interface StaySafeRouteState {
@@ -51,29 +53,12 @@ export default function StaySafe() {
   };
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        bgcolor: '#EAF4F8',
-        backgroundImage:
-          'linear-gradient(155deg, transparent 0 24%, rgba(108, 157, 177, 0.18) 24.1%, transparent 24.4%), linear-gradient(25deg, transparent 0 67%, rgba(108, 157, 177, 0.16) 67.1%, transparent 67.4%), linear-gradient(145deg, transparent 0 82%, rgba(108, 157, 177, 0.14) 82.1%, transparent 82.4%)',
-      }}
-    >
-      <Box sx={{ flexShrink: 0, height: { xs: '16vh', sm: '18vh' }, minHeight: 112 }} />
+    <CardShell>
       <Box
         sx={{
-          flex: 1,
-          maxWidth: 800,
-          mx: 'auto',
-          width: '100%',
           px: { xs: 3, sm: 4 },
-          pt: { xs: 2, sm: 3 },
+          pt: { xs: 2.5, sm: 3 },
           pb: { xs: 4, sm: 5 },
-          borderRadius: '32px 32px 0 0',
-          bgcolor: '#FFFFFF',
-          boxShadow: '0 -4px 24px rgba(28, 62, 77, 0.08)',
         }}
       >
         <Box
@@ -87,14 +72,14 @@ export default function StaySafe() {
           <IconButton
             onClick={resumeQuiz}
             aria-label='Back to disaster timing question'
-            sx={{ color: '#183B49', width: 40, height: 40 }}
+            sx={{ color: colors.black, width: 40, height: 40 }}
           >
             <ArrowBack />
           </IconButton>
           <IconButton
             onClick={() => navigate('/')}
             aria-label='Close safety information'
-            sx={{ color: '#183B49', width: 40, height: 40 }}
+            sx={{ color: colors.black, width: 40, height: 40 }}
           >
             <Close />
           </IconButton>
@@ -104,7 +89,7 @@ export default function StaySafe() {
           variant='h4'
           component='h1'
           sx={{
-            color: '#183B49',
+            color: colors.black,
             fontSize: { xs: '2rem', sm: '2.25rem' },
             lineHeight: 1.2,
             fontWeight: 700,
@@ -116,7 +101,7 @@ export default function StaySafe() {
         <Typography
           variant='body1'
           sx={{
-            color: '#626B70',
+            color: colors.mediumGray,
             fontSize: '1rem',
             lineHeight: 1.5,
             mb: 3.5,
@@ -132,19 +117,22 @@ export default function StaySafe() {
               key={resource.title}
               sx={{
                 p: { xs: 2, sm: 2.5 },
-                border: '1px solid #A8CCD9',
+                border: `1px solid ${colors.border}`,
                 borderRadius: 3,
-                boxShadow: '0 5px 12px rgba(24, 59, 73, 0.1)',
+                boxShadow: '0 5px 12px rgba(0,0,0,0.06)',
               }}
             >
               <Typography
                 variant='h6'
                 component='h2'
-                sx={{ color: '#183B49', fontWeight: 700, mb: 0.75 }}
+                sx={{ color: colors.black, fontWeight: 700, mb: 0.75 }}
               >
                 {resource.title}
               </Typography>
-              <Typography variant='body2' sx={{ color: '#626B70', lineHeight: 1.5, mb: 2 }}>
+              <Typography
+                variant='body2'
+                sx={{ color: colors.mediumGray, lineHeight: 1.5, mb: 2 }}
+              >
                 {resource.description}
               </Typography>
               <Link
@@ -159,13 +147,13 @@ export default function StaySafe() {
                   minHeight: 44,
                   px: 2,
                   borderRadius: 999,
-                  bgcolor: '#073344',
-                  color: '#FFFFFF',
+                  bgcolor: colors.teal,
+                  color: colors.white,
                   fontSize: '1rem',
                   fontWeight: 600,
                   textAlign: 'center',
                   textDecoration: 'none',
-                  '&:hover': { bgcolor: '#104B5E', color: '#FFFFFF' },
+                  '&:hover': { bgcolor: '#0A3B50', color: colors.white },
                 }}
               >
                 {resource.action}
@@ -183,6 +171,6 @@ export default function StaySafe() {
           Next
         </Button>
       </Box>
-    </Box>
+    </CardShell>
   );
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { colors } from '../theme';
 
 type IconName =
   | 'account'
@@ -143,7 +144,9 @@ function Icon({ name, fontSize = 'medium', color, sx }: IconProps & { name: Icon
       height={size}
       viewBox='0 0 24 24'
       fill='none'
-      stroke={color === 'primary' ? '#1a1a1a' : color === 'disabled' ? '#9e9e9e' : 'currentColor'}
+      stroke={
+        color === 'primary' ? colors.teal : color === 'disabled' ? colors.disabled : 'currentColor'
+      }
       strokeWidth='1.8'
       strokeLinecap='round'
       strokeLinejoin='round'

@@ -16,6 +16,8 @@ import {
   Typography,
 } from '../../components/base-web';
 import { ArrowBack, Close } from '../../components/icons';
+import { CardShell } from '../../components/molecules/card-shell';
+import { QuestionBlock, StepDots } from '../../components/molecules/quiz';
 import {
   CreateSituationDocument,
   type CreateSituationMutation,
@@ -44,7 +46,8 @@ import {
   quizAnswersToInput,
   situationToQuizAnswers,
 } from '../../lib/situation-utils';
-import { colors } from '../../theme';
+
+
 
 const TOTAL_STEPS_LOGGED_IN = 7; // steps 0-6
 const TOTAL_STEPS_LOGGED_OUT = 9; // steps 0-6 + name (7) + ending (8)
@@ -375,82 +378,8 @@ function toQuizLocation(result: GeocodeResult): QuizLocation {
   };
 }
 
-const DOT_KEYS = Array.from({ length: TOTAL_STEPS_LOGGED_OUT - 1 }, (_, i) => `step-${i}`);
-
-function StepDots({ current, total }: { current: number; total: number }) {
-  return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-      {DOT_KEYS.slice(0, total).map((key, i) => (
-        <Box
-          key={key}
-          sx={{
-            height: 8,
-            borderRadius: 4,
-            bgcolor: colors.black,
-            width: i === current ? 24 : 8,
-            transition: 'width 0.2s ease',
-          }}
-        />
-      ))}
-    </Box>
-  );
-}
-
 function QuizCard({ children }: { children: React.ReactNode }) {
-  return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        bgcolor: '#EAF4F8',
-        backgroundImage:
-          'linear-gradient(155deg, transparent 0 24%, rgba(108, 157, 177, 0.18) 24.1%, transparent 24.4%), linear-gradient(25deg, transparent 0 67%, rgba(108, 157, 177, 0.16) 67.1%, transparent 67.4%), linear-gradient(145deg, transparent 0 82%, rgba(108, 157, 177, 0.14) 82.1%, transparent 82.4%)',
-      }}
-    >
-      <Box
-        sx={{
-          flexShrink: 0,
-          height: { xs: '18vh', md: '20vh' },
-          minHeight: { xs: 120, md: 160 },
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'center',
-          pt: { xs: 2, md: 4 },
-        }}
-      >
-        <Typography
-          variant='h6'
-          sx={{
-            color: colors.black,
-            fontWeight: 700,
-            letterSpacing: '0.02em',
-          }}
-        >
-          Aftermath
-        </Typography>
-      </Box>
-
-      <Box
-        sx={{
-          position: 'relative',
-          mt: { xs: -2, md: -3 },
-          borderRadius: { xs: '24px 24px 0 0', md: '32px 32px 0 0' },
-          bgcolor: 'background.paper',
-          zIndex: 1,
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          maxWidth: { md: 720, lg: 800 },
-          mx: 'auto',
-          width: '100%',
-          boxShadow: { md: '0 -4px 24px rgba(0,0,0,0.08)' },
-        }}
-      >
-        {children}
-      </Box>
-    </Box>
-  );
+  return <CardShell>{children}</CardShell>;
 }
 
 function StepWrapper({
@@ -463,24 +392,9 @@ function StepWrapper({
   children: React.ReactNode;
 }) {
   return (
-    <Box>
-      <Typography
-        variant='h5'
-        sx={{
-          fontWeight: 700,
-          fontSize: { xs: '1.5rem', md: '1.75rem' },
-          mb: 1.5,
-        }}
-      >
-        {question}
-      </Typography>
-      {hint && (
-        <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
-          {hint}
-        </Typography>
-      )}
+    <QuestionBlock title={question} hint={hint}>
       {children}
-    </Box>
+    </QuestionBlock>
   );
 }
 
@@ -703,7 +617,7 @@ export default function RecoveryQuiz() {
 
   const handleFinish = () => {
     void persistAnswers(answers);
-    navigate('/dashboard');
+    navigate('/resource-hub');
   };
 
   const handleSaveAndExit = () => {

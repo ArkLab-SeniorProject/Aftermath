@@ -16,6 +16,8 @@ import {
   Typography,
 } from '../../components/base-web';
 import { ArrowBack, Close } from '../../components/icons';
+import { CardShell } from '../../components/molecules/card-shell';
+import { QuestionBlock, StepDots } from '../../components/molecules/quiz';
 import {
   CreateSituationDocument,
   type CreateSituationInput,
@@ -31,7 +33,6 @@ import {
   type UpdateSituationMutationVariables,
 } from '../../generated';
 import { apolloClient } from '../../lib/apollo-client';
-import { colors } from '../../theme';
 
 const HOME_OPTIONS = [
   ['own', 'I own my home'],
@@ -228,75 +229,8 @@ function getLocationInput(answers: PreparednessAnswers): LocationInput {
   return answers.location?.zip === answers.zip ? answers.location : { zip: answers.zip };
 }
 
-function StepDots({ current, total }: { current: number; total: number }) {
-  return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-      {STEP_KEYS.slice(0, total).map((key, index) => (
-        <Box
-          key={key}
-          sx={{
-            height: 8,
-            borderRadius: 4,
-            bgcolor: colors.black,
-            width: index === current ? 24 : 8,
-            transition: 'width 0.2s ease',
-          }}
-        />
-      ))}
-    </Box>
-  );
-}
-
 function QuizCard({ children }: { children: React.ReactNode }) {
-  return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        bgcolor: '#EAF4F8',
-        backgroundImage:
-          'linear-gradient(155deg, transparent 0 24%, rgba(108, 157, 177, 0.18) 24.1%, transparent 24.4%), linear-gradient(25deg, transparent 0 67%, rgba(108, 157, 177, 0.16) 67.1%, transparent 67.4%), linear-gradient(145deg, transparent 0 82%, rgba(108, 157, 177, 0.14) 82.1%, transparent 82.4%)',
-      }}
-    >
-      <Box
-        sx={{
-          flexShrink: 0,
-          height: { xs: '18vh', md: '20vh' },
-          minHeight: { xs: 120, md: 160 },
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'center',
-          pt: { xs: 2, md: 4 },
-        }}
-      >
-        <Typography
-          variant='h6'
-          sx={{ color: colors.black, fontWeight: 700, letterSpacing: '0.02em' }}
-        >
-          Aftermath
-        </Typography>
-      </Box>
-      <Box
-        sx={{
-          position: 'relative',
-          mt: { xs: -2, md: -3 },
-          borderRadius: { xs: '24px 24px 0 0', md: '32px 32px 0 0' },
-          bgcolor: 'background.paper',
-          zIndex: 1,
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          maxWidth: { md: 720, lg: 800 },
-          mx: 'auto',
-          width: '100%',
-          boxShadow: { md: '0 -4px 24px rgba(0,0,0,0.08)' },
-        }}
-      >
-        {children}
-      </Box>
-    </Box>
-  );
+  return <CardShell>{children}</CardShell>;
 }
 
 function Question({
@@ -309,20 +243,9 @@ function Question({
   children: React.ReactNode;
 }) {
   return (
-    <Box>
-      <Typography
-        variant='h5'
-        sx={{ fontWeight: 700, fontSize: { xs: '1.5rem', md: '1.75rem' }, mb: 1.5 }}
-      >
-        {title}
-      </Typography>
-      {hint && (
-        <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
-          {hint}
-        </Typography>
-      )}
+    <QuestionBlock title={title} hint={hint}>
       {children}
-    </Box>
+    </QuestionBlock>
   );
 }
 

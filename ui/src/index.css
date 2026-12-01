@@ -12,6 +12,8 @@ body,
 
 body {
   font-family: "Inter", "Arial", sans-serif;
+  color: #1a1a1a;
+  background: #ffffff;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

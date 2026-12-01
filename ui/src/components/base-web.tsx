@@ -8,27 +8,28 @@ import { Radio as BaseRadio, RadioGroup as BaseRadioGroup } from 'baseui/radio';
 import { Spinner } from 'baseui/spinner';
 import React from 'react';
 import type { StyleObject } from 'styletron-standard';
+import { radii, colors as themeColors } from '../theme';
 
 type StyleMap = Record<string, unknown>;
 type SxProp = StyleMap | ((theme: unknown) => StyleMap);
 
-const colors: Record<string, string> = {
-  'primary.main': '#1a1a1a',
-  'primary.contrastText': '#ffffff',
-  primary: '#1a1a1a',
-  'secondary.main': '#6b6b6b',
-  'secondary.contrastText': '#ffffff',
-  secondary: '#6b6b6b',
-  'background.default': '#f5f5f5',
-  'background.paper': '#ffffff',
-  'text.primary': '#1a1a1a',
-  'text.secondary': '#6b6b6b',
-  'text.disabled': '#9e9e9e',
-  divider: '#e0e0e0',
-  'error.main': '#b3261e',
-  'error.contrastText': '#ffffff',
-  error: '#b3261e',
-  'grey.300': '#e0e0e0',
+const styleColors: Record<string, string> = {
+  'primary.main': themeColors.teal,
+  'primary.contrastText': themeColors.white,
+  primary: themeColors.teal,
+  'secondary.main': themeColors.mediumGray,
+  'secondary.contrastText': themeColors.white,
+  secondary: themeColors.mediumGray,
+  'background.default': themeColors.canvas,
+  'background.paper': themeColors.surface,
+  'text.primary': themeColors.black,
+  'text.secondary': themeColors.mediumGray,
+  'text.disabled': themeColors.disabled,
+  divider: themeColors.border,
+  'error.main': themeColors.error,
+  'error.contrastText': themeColors.white,
+  error: themeColors.error,
+  'grey.300': themeColors.border,
 };
 
 const spacingKeys: Record<string, string[]> = {
@@ -49,7 +50,7 @@ const spacingKeys: Record<string, string[]> = {
 };
 
 function resolveColor(value: unknown): unknown {
-  return typeof value === 'string' ? (colors[value] ?? value) : value;
+  return typeof value === 'string' ? (styleColors[value] ?? value) : value;
 }
 
 function cssValue(property: string, value: unknown): StyleObject[string] {
@@ -129,7 +130,7 @@ function toStyle(sx?: SxProp, defaults: StyleMap = {}): StyleObject {
         result.borderWidth = width ?? '1px';
         result.borderStyle = style ?? 'solid';
         if (color) result.borderColor = color;
-        else if (rawValue === 1) result.borderColor = '#e0e0e0';
+        else if (rawValue === 1) result.borderColor = themeColors.border;
       }
       continue;
     }
@@ -234,7 +235,7 @@ export function Typography({
     fontWeight,
     ...typographyVariants[variant],
   };
-  if (color) baseStyle.color = colors[color] ?? color;
+  if (color) baseStyle.color = styleColors[color] ?? color;
   return React.createElement(
     Box,
     {
@@ -286,6 +287,7 @@ export function Button({
   return (
     <BaseButton
       kind={kind}
+      shape={SHAPE.pill}
       size={size === 'small' ? SIZE.compact : size === 'large' ? SIZE.large : SIZE.default}
       startEnhancer={startIcon}
       endEnhancer={endIcon}
@@ -297,7 +299,11 @@ export function Button({
             ...(outlined
               ? {
                   color:
-                    color === 'inherit' ? 'inherit' : color === 'error' ? '#b3261e' : '#1a1a1a',
+                    color === 'inherit'
+                      ? 'inherit'
+                      : color === 'error'
+                        ? themeColors.error
+                        : themeColors.teal,
                   backgroundColor: 'transparent',
                   boxShadow: 'inset 0 0 0 1px currentColor',
                   ':hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' },
@@ -306,8 +312,8 @@ export function Button({
                 ? { color: 'inherit', backgroundColor: 'transparent' }
                 : {}),
             ':disabled': {
-              color: '#5d5d5d',
-              backgroundColor: '#e5e5e5',
+              color: themeColors.disabledText,
+              backgroundColor: themeColors.disabledSurface,
               opacity: 1,
               cursor: 'not-allowed',
             },
@@ -374,16 +380,22 @@ export function TextField({
         {...props}
         {...inputProps}
         overrides={{
-          Root: { style: { width: '100%', paddingRight: 0, backgroundColor: '#ffffff' } },
+          Root: { style: { width: '100%', paddingRight: 0, backgroundColor: themeColors.surface } },
           InputContainer: {
             style: {
-              borderRadius: '10px',
-              backgroundColor: '#ffffff',
-              borderColor: '#8a8a8a',
-              ':focus-within': { borderColor: '#1a1a1a', borderWidth: '2px' },
+              borderRadius: radii.control,
+              backgroundColor: themeColors.surface,
+              borderColor: themeColors.inputBorder,
+              ':focus-within': { borderColor: themeColors.focus, borderWidth: '2px' },
             },
           },
-          Input: { style: { fontFamily: 'inherit', color: '#1a1a1a', backgroundColor: '#ffffff' } },
+          Input: {
+            style: {
+              fontFamily: 'inherit',
+              color: themeColors.black,
+              backgroundColor: themeColors.surface,
+            },
+          },
         }}
       />
       {helperText && (
@@ -400,8 +412,8 @@ export function Paper({ sx, elevation: _elevation, variant: _variant, ...props }
     <Box
       sx={{
         backgroundColor: 'background.paper',
-        border: '1px solid #e0e0e0',
-        borderRadius: '16px',
+        border: `1px solid ${themeColors.border}`,
+        borderRadius: radii.card,
         ...sx,
       }}
       {...props}
@@ -429,7 +441,7 @@ export function Link({
     <Box
       component={component}
       sx={{
-        color: colors[color ?? 'text.primary'] ?? color ?? '#1a1a1a',
+        color: styleColors[color ?? 'text.primary'] ?? color ?? themeColors.black,
         textDecoration:
           underline === 'none' ? 'none' : underline === 'always' ? 'underline' : 'none',
         cursor: 'pointer',
@@ -461,10 +473,10 @@ type AlertProps = BoxProps & {
 
 export function Alert({ severity = 'info', action, sx, children, ...props }: AlertProps) {
   const palette = {
-    error: { color: '#8b1d16', backgroundColor: '#fce8e6' },
-    success: { color: '#176b37', backgroundColor: '#e6f4ea' },
-    warning: { color: '#7a4d00', backgroundColor: '#fff4d6' },
-    info: { color: '#174ea6', backgroundColor: '#e8f0fe' },
+    error: { color: themeColors.errorText, backgroundColor: themeColors.errorSurface },
+    success: { color: themeColors.success, backgroundColor: themeColors.successSurface },
+    warning: { color: themeColors.warning, backgroundColor: themeColors.warningSurface },
+    info: { color: themeColors.info, backgroundColor: themeColors.infoSurface },
   }[severity];
   return (
     <Box
@@ -509,8 +521,8 @@ export function LinearProgress({ value = 0, sx }: ProgressProps) {
       aria-valuenow={value}
       sx={{
         height: '6px',
-        backgroundColor: '#e5e5e5',
-        borderRadius: '999px',
+        backgroundColor: themeColors.disabledSurface,
+        borderRadius: radii.pill,
         overflow: 'hidden',
         ...sx,
       }}
@@ -519,7 +531,7 @@ export function LinearProgress({ value = 0, sx }: ProgressProps) {
         sx={{
           height: '100%',
           width: `${Math.min(100, Math.max(0, value))}%`,
-          backgroundColor: '#1a1a1a',
+          backgroundColor: themeColors.black,
         }}
       />
     </Box>
@@ -607,10 +619,14 @@ export function Chip({ label, color = 'primary' }: ChipProps) {
         alignItems: 'center',
         px: 1.25,
         py: 0.25,
-        borderRadius: '999px',
-        border: '1px solid #d5d5d5',
+        borderRadius: radii.pill,
+        border: `1px solid ${themeColors.lightBorder}`,
         color:
-          color === 'primary' ? 'text.primary' : color === 'success' ? '#176b37' : 'text.secondary',
+          color === 'primary'
+            ? 'text.primary'
+            : color === 'success'
+              ? themeColors.success
+              : 'text.secondary',
         fontSize: '0.75rem',
       }}
     >
@@ -628,7 +644,7 @@ export function Avatar({ children, sx }: AvatarProps) {
         width: 48,
         height: 48,
         borderRadius: '50%',
-        backgroundColor: '#e8e8e8',
+        backgroundColor: themeColors.mutedSurface,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -642,7 +658,12 @@ export function Avatar({ children, sx }: AvatarProps) {
 }
 
 export function Divider({ sx }: { sx?: SxProp }) {
-  return <Block as='hr' $style={{ border: 0, borderTop: '1px solid #e0e0e0', ...toStyle(sx) }} />;
+  return (
+    <Block
+      as='hr'
+      $style={{ border: 0, borderTop: `1px solid ${themeColors.border}`, ...toStyle(sx) }}
+    />
+  );
 }
 
 export function List({ children, sx, disablePadding }: BoxProps & { disablePadding?: boolean }) {
@@ -674,7 +695,7 @@ export function ListItem({
         display: 'flex',
         alignItems: 'center',
         p: disablePadding ? 0 : 1,
-        borderBottom: divider ? '1px solid #e0e0e0' : undefined,
+        borderBottom: divider ? `1px solid ${themeColors.border}` : undefined,
         ...sx,
       }}
       {...props}
@@ -701,7 +722,7 @@ export function ListItemButton({
         textAlign: 'left',
         px: 2,
         py: 1.5,
-        backgroundColor: selected ? '#f0f0f0' : 'transparent',
+        backgroundColor: selected ? themeColors.selectedSurface : 'transparent',
       }}
     >
       {children}
@@ -730,15 +751,24 @@ type ModalDialogProps = {
   children?: React.ReactNode;
   onClose?: React.ComponentProps<typeof Modal>['onClose'];
   disableEscapeKeyDown?: boolean;
+  size?: string;
+  sx?: SxProp;
 };
 
-export function Dialog({ open, children, onClose, disableEscapeKeyDown }: ModalDialogProps) {
+export function Dialog({
+  open,
+  children,
+  onClose,
+  disableEscapeKeyDown,
+  size = 'min(560px, calc(100vw - 48px))',
+  sx,
+}: ModalDialogProps) {
   return (
     <Modal
       isOpen={Boolean(open)}
       closeable={!disableEscapeKeyDown}
       onClose={onClose}
-      size='min(560px, calc(100vw - 48px))'
+      size={size}
       overrides={{ Root: { style: { zIndex: 1300 } } }}
     >
       <Box
@@ -746,9 +776,10 @@ export function Dialog({ open, children, onClose, disableEscapeKeyDown }: ModalD
           width: '100%',
           boxSizing: 'border-box',
           p: 3,
-          borderRadius: '16px',
-          backgroundColor: '#fff',
+          borderRadius: radii.card,
+          backgroundColor: themeColors.surface,
           boxShadow: '0 12px 40px rgba(0,0,0,0.2)',
+          ...sx,
         }}
       >
         {children}
@@ -757,9 +788,9 @@ export function Dialog({ open, children, onClose, disableEscapeKeyDown }: ModalD
   );
 }
 
-export function DialogTitle({ children }: { children?: React.ReactNode }) {
+export function DialogTitle({ children, sx }: { children?: React.ReactNode; sx?: SxProp }) {
   return (
-    <Typography variant='h5' component='h2' sx={{ mb: 2 }}>
+    <Typography variant='h5' component='h2' sx={{ mb: 2, ...sx }}>
       {children}
     </Typography>
   );
@@ -777,6 +808,6 @@ export function DialogContentText({ children, sx }: BoxProps) {
   );
 }
 
-export function DialogActions({ children }: { children?: React.ReactNode }) {
-  return <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>{children}</Box>;
+export function DialogActions({ children, sx }: { children?: React.ReactNode; sx?: SxProp }) {
+  return <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, ...sx }}>{children}</Box>;
 }

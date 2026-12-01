@@ -37,7 +37,6 @@ export function CreateAccountContent() {
     return '';
   });
   const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -79,7 +78,6 @@ export function CreateAccountContent() {
     }
 
     const result = await auth.signup(
-      username.trim(),
       email.trim().toLowerCase(),
       firstName.trim(),
       password
@@ -92,7 +90,7 @@ export function CreateAccountContent() {
           situationId: syncResult.situationId,
         });
       } else {
-        navigate('/dashboard', { replace: true });
+        navigate('/resource-hub', { replace: true });
       }
     } else {
       setError(result.error ?? 'Failed to create account');
@@ -102,7 +100,7 @@ export function CreateAccountContent() {
   const handleKeepServer = () => {
     dismissConflictAndKeepServer();
     setConflict(null);
-    navigate('/dashboard', { replace: true });
+    navigate('/resource-hub', { replace: true });
   };
 
   const handleUseLocal = async () => {
@@ -114,7 +112,7 @@ export function CreateAccountContent() {
       }
     }
     setConflict(null);
-    navigate('/dashboard', { replace: true });
+    navigate('/resource-hub', { replace: true });
   };
 
   return (
@@ -206,19 +204,6 @@ export function CreateAccountContent() {
           type='email'
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          required
-          fullWidth
-          disabled={auth.loading}
-          sx={{ mb: 2 }}
-        />
-
-        <Typography variant='body2' sx={{ fontWeight: 500 }}>
-          Username:
-        </Typography>
-        <TextField
-          placeholder='Choose a username'
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
           required
           fullWidth
           disabled={auth.loading}

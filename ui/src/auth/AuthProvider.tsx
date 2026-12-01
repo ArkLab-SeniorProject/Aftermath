@@ -28,9 +28,10 @@ function toUser(data: any): User | null {
   if (!data) return null;
   return {
     id: data.id,
-    username: data.username,
+    username: data.username ?? null,
     email: data.email ?? null,
     firstName: data.firstName ?? null,
+    phoneNumber: data.phoneNumber ?? null,
     role: data.role === 'admin' ? 'admin' : 'user',
     createdAt: data.createdAt ?? null,
     updatedAt: data.updatedAt ?? null,
@@ -47,7 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   });
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [initializing, setInitializing] = useState(true);
   const authActionRef = useRef(0);
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!savedUser || !isSignedAuthToken(savedToken)) {
       localStorage.removeItem('authUser');
       localStorage.removeItem('authToken');
-      setLoading(false);
+      setInitializing(false);
       return;
     }
 
@@ -106,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         // Preserve saved session on transient failures
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setInitializing(false);
       }
     })();
 
@@ -115,14 +117,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = async (username: string, password: string) => {
+  const login = async (email: string, password: string) => {
     setLoading(true);
     authActionRef.current++;
     try {
       const { data } = await withTimeout(
         apolloClient.mutate<LoginMutation, LoginMutationVariables>({
           mutation: LoginDocument,
-          variables: { username, password },
+          variables: { email: email.toLowerCase().trim(), password },
         })
       );
 
@@ -146,7 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signup = async (username: string, email: string, firstName: string, password: string) => {
+  const signup = async (email: string, firstName: string, password: string) => {
     setLoading(true);
     authActionRef.current++;
     try {
@@ -155,8 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           mutation: CreateUserDocument,
           variables: {
             input: {
-              username,
-              email,
+              email: email.toLowerCase().trim(),
               firstName,
               passwordHash: password,
             },
@@ -195,8 +196,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {}
   };
 
+  const updateUserProfile = (updates: Partial<User>) => {
+    setUser((currentUser) => (currentUser ? { ...currentUser, ...updates } : currentUser));
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, initializing, login, signup, logout, updateUserProfile }}
+    >
       {children}
     </AuthContext.Provider>
   );

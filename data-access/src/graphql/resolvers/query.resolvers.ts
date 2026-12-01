@@ -34,9 +34,10 @@ function mapUser(doc: any) {
   if (!doc) return null;
   return {
     id: String(doc._id),
-    username: doc.username,
+    username: doc.username ?? null,
     email: doc.email ?? null,
     firstName: doc.first_name ?? null,
+    phoneNumber: doc.phone_number ?? null,
     role: doc.role === 'admin' ? 'admin' : 'user',
     createdAt: doc.created_at ?? null,
     updatedAt: doc.updated_at ?? null,
@@ -135,6 +136,14 @@ export const queryResolvers = {
   getUserByUsername: async (_: unknown, args: { username: string }, ctx: Context) => {
     requireAdmin(ctx);
     const doc = await ctx.mongoDb.collection('users').findOne({ username: args.username });
+    return mapUser(doc);
+  },
+
+  getUserByEmail: async (_: unknown, args: { email: string }, ctx: Context) => {
+    requireAdmin(ctx);
+    const doc = await ctx.mongoDb
+      .collection('users')
+      .findOne({ email: args.email.toLowerCase().trim() });
     return mapUser(doc);
   },
 
