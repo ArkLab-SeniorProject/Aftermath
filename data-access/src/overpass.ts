@@ -10,19 +10,30 @@
 
 // The UI must also show the attribution "© OpenStreetMap contributors" (ODbL license)
 
+// TODO(after deploying to the live site): change the TEMPORARY settings below back to the originals.
+// I changed them for local testing (campus Wi-Fi blocked most Overpass servers)
+//   Original ENDPOINTS order:  gall.openstreetmap.de, overpass-api.de, overpass.kumi.systems
+//     -> keep overpass.private.coffee instead of overpass.kumi.systems either way (kumi moved there)
+//   Original SERVER_TIMEOUT_S: 25
+//   Original FETCH_TIMEOUT_MS: 30_000
+
 // tried in order, one at a time
 // re-check with a quick curl if this order ever needs to change
+// list of public servers: https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances
+// TEMPORARY order (see TODO above)
 const ENDPOINTS = [
-  'https://gall.openstreetmap.de/api/interpreter',
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter', // formerly overpass.kumi.systems
+  'https://gall.openstreetmap.de/api/interpreter',
 ];
 // busy or temporarily unavailable: worth trying the next server
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+// set OVERPASS_USER_AGENT in data-access/.env.local (and in Vercel) to identify the app with a team contact,
+// ex: OVERPASS_USER_AGENT=AftermathSeniorProject/1.0 (your-email@drexel.edu)
 const USER_AGENT =
   process.env.OVERPASS_USER_AGENT ?? 'AftermathSeniorProject/1.0 (replace with a team contact)';
-const SERVER_TIMEOUT_S = 25; // overpass aborts the query after this long
-const FETCH_TIMEOUT_MS = 30_000;
+const SERVER_TIMEOUT_S = 15; // TEMPORARY, original 25 (see TODO above). overpass aborts the query after this long
+const FETCH_TIMEOUT_MS = 15_000; // TEMPORARY, original 30_000 (see TODO above)
 const COORD_DECIMALS = 3; // about 100 m; also keeps a person's exact location private
 const DEFAULT_RADIUS_M = 10_000;
 const MAX_RADIUS_M = 25_000;
@@ -150,7 +161,7 @@ function buildQuery(
 
 // sends the query to each server in ENDPOINTS, one at a time, until one answers
 async function runQuery(query: string): Promise<OverpassElement[]> {
-  let lastError = new Error('Overpass request failed');
+  const failures: string[] = []; // one reason per server, so the log shows all of them
 
   for (const endpoint of ENDPOINTS) {
     const host = new URL(endpoint).host;
@@ -159,20 +170,24 @@ async function runQuery(query: string): Promise<OverpassElement[]> {
     try {
       res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': USER_AGENT },
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': USER_AGENT,
+          Referer: 'https://github.com/ArkLab-SeniorProject/Aftermath',
+          Accept: '*/*', // overpass-api.de answers 406 without browser-like headers
+        },
         body: `data=${encodeURIComponent(query)}`,
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
     } catch (err) {
       // network error or timeout: try the next server
-      const reason = err instanceof Error ? err.message : String(err);
-      lastError = new Error(`Overpass request to ${host} failed: ${reason}`);
+      failures.push(`${host}: ${err instanceof Error ? err.message : String(err)}`);
       continue;
     }
 
     // 429 = rate limited, 500/502/503 = server trouble, 504 = query too slow (try a smaller radius)
     if (RETRYABLE_STATUSES.has(res.status)) {
-      lastError = new Error(`Overpass busy or unavailable (${res.status} from ${host})`);
+      failures.push(`${host}: busy or unavailable (${res.status})`);
       continue;
     }
     if (!res.ok) {
@@ -185,18 +200,18 @@ async function runQuery(query: string): Promise<OverpassElement[]> {
       json = (await res.json()) as OverpassResponse;
     } catch {
       // HTTP 200 but the body was cut off or not JSON: try the next server
-      lastError = new Error(`Overpass sent an unreadable response from ${host}`);
+      failures.push(`${host}: unreadable response`);
       continue;
     }
     // Overpass can answer 200 but report that the query was aborted partway through.
     if (json.remark?.includes('runtime error')) {
-      lastError = new Error(`Overpass aborted the query on ${host}: ${json.remark}`);
+      failures.push(`${host}: query aborted (${json.remark})`);
       continue;
     }
     return json.elements ?? [];
   }
 
-  throw lastError;
+  throw new Error(`All Overpass servers failed. ${failures.join(' | ')}`);
 }
 
 // asks Overpass, turns the elements into Resources (nearest first) and caches them
