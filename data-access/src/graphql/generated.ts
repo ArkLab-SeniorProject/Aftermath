@@ -76,7 +76,7 @@ export type CreateUserInput = {
   email: Scalars['String']['input'];
   firstName?: InputMaybe<Scalars['String']['input']>;
   passwordHash: Scalars['String']['input'];
-  username: Scalars['String']['input'];
+  phoneNumber?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type DisasterOption = {
@@ -234,8 +234,8 @@ export type MutationForgotPasswordArgs = {
 };
 
 export type MutationLoginArgs = {
+  email: Scalars['String']['input'];
   password: Scalars['String']['input'];
-  username: Scalars['String']['input'];
 };
 
 export type MutationResetPasswordWithTokenArgs = {
@@ -283,6 +283,7 @@ export type Query = {
   getSituation?: Maybe<Situation>;
   getSituationsByUser: Array<Situation>;
   getUser?: Maybe<User>;
+  getUserByEmail?: Maybe<User>;
   getUserByUsername?: Maybe<User>;
   getUsers: Array<User>;
   validateResetToken: Scalars['Boolean']['output'];
@@ -345,6 +346,10 @@ export type QueryGetSituationsByUserArgs = {
 
 export type QueryGetUserArgs = {
   id: Scalars['ID']['input'];
+};
+
+export type QueryGetUserByEmailArgs = {
+  email: Scalars['String']['input'];
 };
 
 export type QueryGetUserByUsernameArgs = {
@@ -428,18 +433,19 @@ export type UpdateUserInput = {
   email?: InputMaybe<Scalars['String']['input']>;
   firstName?: InputMaybe<Scalars['String']['input']>;
   passwordHash?: InputMaybe<Scalars['String']['input']>;
-  username?: InputMaybe<Scalars['String']['input']>;
+  phoneNumber?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type User = {
   __typename?: 'User';
   createdAt?: Maybe<Scalars['DateTime']['output']>;
-  email?: Maybe<Scalars['String']['output']>;
+  email: Scalars['String']['output'];
   firstName?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
+  phoneNumber?: Maybe<Scalars['String']['output']>;
   role: UserRole;
   updatedAt?: Maybe<Scalars['DateTime']['output']>;
-  username: Scalars['String']['output'];
+  username?: Maybe<Scalars['String']['output']>;
 };
 
 export type UserRole = 'admin' | 'user';
@@ -468,13 +474,32 @@ export type GetUserQuery = {
   getUser?: {
     __typename?: 'User';
     id: string;
-    username: string;
-    email?: string | null;
+    email: string;
     firstName?: string | null;
+    phoneNumber?: string | null;
     role: UserRole;
     createdAt?: any | null;
     updatedAt?: any | null;
   } | null;
+};
+
+export type UpdateUserMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+  input: UpdateUserInput;
+}>;
+
+export type UpdateUserMutation = {
+  __typename?: 'Mutation';
+  updateUser: {
+    __typename?: 'User';
+    id: string;
+    email: string;
+    firstName?: string | null;
+    phoneNumber?: string | null;
+    role: UserRole;
+    createdAt?: any | null;
+    updatedAt?: any | null;
+  };
 };
 
 export type GetUserByUsernameQueryVariables = Exact<{
@@ -486,8 +511,7 @@ export type GetUserByUsernameQuery = {
   getUserByUsername?: {
     __typename?: 'User';
     id: string;
-    username: string;
-    email?: string | null;
+    email: string;
     firstName?: string | null;
     role: UserRole;
     createdAt?: any | null;
@@ -505,8 +529,7 @@ export type GetUsersQuery = {
   getUsers: Array<{
     __typename?: 'User';
     id: string;
-    username: string;
-    email?: string | null;
+    email: string;
     firstName?: string | null;
     role: UserRole;
     createdAt?: any | null;
@@ -515,7 +538,7 @@ export type GetUsersQuery = {
 };
 
 export type LoginMutationVariables = Exact<{
-  username: Scalars['String']['input'];
+  email: Scalars['String']['input'];
   password: Scalars['String']['input'];
 }>;
 
@@ -529,8 +552,7 @@ export type LoginMutation = {
     user?: {
       __typename?: 'User';
       id: string;
-      username: string;
-      email?: string | null;
+      email: string;
       firstName?: string | null;
       role: UserRole;
       createdAt?: any | null;
@@ -553,8 +575,7 @@ export type CreateUserMutation = {
     user?: {
       __typename?: 'User';
       id: string;
-      username: string;
-      email?: string | null;
+      email: string;
       firstName?: string | null;
       role: UserRole;
       createdAt?: any | null;
@@ -957,9 +978,9 @@ export const GetUserDocument = gql`
     query GetUser($id: ID!) {
   getUser(id: $id) {
     id
-    username
     email
     firstName
+    phoneNumber
     role
     createdAt
     updatedAt
@@ -1026,11 +1047,64 @@ export type GetUserQueryHookResult = ReturnType<typeof useGetUserQuery>;
 export type GetUserLazyQueryHookResult = ReturnType<typeof useGetUserLazyQuery>;
 export type GetUserSuspenseQueryHookResult = ReturnType<typeof useGetUserSuspenseQuery>;
 export type GetUserQueryResult = ApolloReactCommon.QueryResult<GetUserQuery, GetUserQueryVariables>;
+export const UpdateUserDocument = gql`
+    mutation UpdateUser($id: ID!, $input: UpdateUserInput!) {
+  updateUser(id: $id, input: $input) {
+    id
+    email
+    firstName
+    phoneNumber
+    role
+    createdAt
+    updatedAt
+  }
+}
+    `;
+export type UpdateUserMutationFn = ApolloReactCommon.MutationFunction<
+  UpdateUserMutation,
+  UpdateUserMutationVariables
+>;
+
+/**
+ * __useUpdateUserMutation__
+ *
+ * To run a mutation, you first call `useUpdateUserMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateUserMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateUserMutation, { data, loading, error }] = useUpdateUserMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateUserMutation(
+  baseOptions?: ApolloReactHooks.MutationHookOptions<
+    UpdateUserMutation,
+    UpdateUserMutationVariables
+  >
+) {
+  const options = { ...defaultOptions, ...baseOptions };
+  return ApolloReactHooks.useMutation<UpdateUserMutation, UpdateUserMutationVariables>(
+    UpdateUserDocument,
+    options
+  );
+}
+export type UpdateUserMutationHookResult = ReturnType<typeof useUpdateUserMutation>;
+export type UpdateUserMutationResult = ApolloReactCommon.MutationResult<UpdateUserMutation>;
+export type UpdateUserMutationOptions = ApolloReactCommon.BaseMutationOptions<
+  UpdateUserMutation,
+  UpdateUserMutationVariables
+>;
 export const GetUserByUsernameDocument = gql`
     query GetUserByUsername($username: String!) {
   getUserByUsername(username: $username) {
     id
-    username
     email
     firstName
     role
@@ -1129,7 +1203,6 @@ export const GetUsersDocument = gql`
     query GetUsers($limit: Int = 25, $offset: Int = 0) {
   getUsers(limit: $limit, offset: $offset) {
     id
-    username
     email
     firstName
     role
@@ -1205,14 +1278,13 @@ export type GetUsersQueryResult = ApolloReactCommon.QueryResult<
   GetUsersQueryVariables
 >;
 export const LoginDocument = gql`
-    mutation Login($username: String!, $password: String!) {
-  login(username: $username, password: $password) {
+    mutation Login($email: String!, $password: String!) {
+  login(email: $email, password: $password) {
     success
     token
     error
     user {
       id
-      username
       email
       firstName
       role
@@ -1240,7 +1312,7 @@ export type LoginMutationFn = ApolloReactCommon.MutationFunction<
  * @example
  * const [loginMutation, { data, loading, error }] = useLoginMutation({
  *   variables: {
- *      username: // value for 'username'
+ *      email: // value for 'email'
  *      password: // value for 'password'
  *   },
  * });
@@ -1268,7 +1340,6 @@ export const CreateUserDocument = gql`
     error
     user {
       id
-      username
       email
       firstName
       role

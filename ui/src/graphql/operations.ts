@@ -21,9 +21,23 @@ export const GET_USER = gql`
   query GetUser($id: ID!) {
     getUser(id: $id) {
       id
-      username
       email
       firstName
+      phoneNumber
+      role
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+export const UPDATE_USER = gql`
+  mutation UpdateUser($id: ID!, $input: UpdateUserInput!) {
+    updateUser(id: $id, input: $input) {
+      id
+      email
+      firstName
+      phoneNumber
       role
       createdAt
       updatedAt
@@ -35,7 +49,6 @@ export const GET_USER_BY_USERNAME = gql`
   query GetUserByUsername($username: String!) {
     getUserByUsername(username: $username) {
       id
-      username
       email
       firstName
       role
@@ -49,7 +62,6 @@ export const GET_USERS = gql`
   query GetUsers($limit: Int = 25, $offset: Int = 0) {
     getUsers(limit: $limit, offset: $offset) {
       id
-      username
       email
       firstName
       role
@@ -60,14 +72,13 @@ export const GET_USERS = gql`
 `;
 
 export const LOGIN = gql`
-  mutation Login($username: String!, $password: String!) {
-    login(username: $username, password: $password) {
+  mutation Login($email: String!, $password: String!) {
+    login(email: $email, password: $password) {
       success
       token
       error
       user {
         id
-        username
         email
         firstName
         role
@@ -86,7 +97,6 @@ export const CREATE_USER = gql`
       error
       user {
         id
-        username
         email
         firstName
         role

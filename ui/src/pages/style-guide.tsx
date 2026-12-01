@@ -5,12 +5,13 @@ import { Input } from 'baseui/input';
 import { Radio, RadioGroup } from 'baseui/radio';
 import { Spinner } from 'baseui/spinner';
 import { useState } from 'react';
+import { colors, heroPattern, radii } from '../theme';
 
 const sectionStyle = {
   padding: '24px',
-  border: '1px solid #e0e0e0',
-  borderRadius: '16px',
-  backgroundColor: '#ffffff',
+  border: `1px solid ${colors.border}`,
+  borderRadius: radii.card,
+  backgroundColor: colors.surface,
 };
 
 export default function StyleGuideRoute() {
@@ -29,14 +30,59 @@ export default function StyleGuideRoute() {
         flexDirection: 'column',
         gap: '24px',
         fontFamily: 'Inter, Arial, sans-serif',
-        color: '#1a1a1a',
+        color: colors.black,
       }}
     >
       <Block as='h1' $style={{ margin: 0, fontSize: '2rem' }}>
         Base Web style guide
       </Block>
-      <Block as='p' $style={{ margin: 0, color: '#6b6b6b' }}>
-        Reference for the Base Web components and design tokens used in Aftermath.
+      <Block as='p' $style={{ margin: 0, color: colors.mediumGray }}>
+        Reference for the shared Aftermath palette, patterned hero, and Base Web components.
+      </Block>
+
+      <Block $style={sectionStyle}>
+        <Block as='h2' $style={{ margin: '0 0 16px', fontSize: '1.25rem' }}>
+          Shared color and shape tokens
+        </Block>
+        <Block $style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+          {Object.entries({
+            Brand: colors.teal,
+            'Pale blue': colors.paleBlue,
+            Ink: colors.black,
+            Text: colors.darkGray,
+            Muted: colors.mediumGray,
+            Canvas: colors.canvas,
+            Surface: colors.surface,
+            Border: colors.border,
+          }).map(([label, color]) => (
+            <Block
+              key={label}
+              $style={{
+                minWidth: '120px',
+                padding: '12px',
+                border: `1px solid ${colors.border}`,
+                borderRadius: radii.control,
+                backgroundColor: color,
+                color: color === colors.black ? colors.white : colors.black,
+              }}
+            >
+              {label}
+            </Block>
+          ))}
+        </Block>
+      </Block>
+
+      <Block
+        $style={{
+          ...sectionStyle,
+          minHeight: '120px',
+          backgroundColor: colors.paleBlue,
+          backgroundImage: heroPattern,
+        }}
+      >
+        <Block as='h2' $style={{ margin: 0, fontSize: '1.25rem' }}>
+          Patterned hero background
+        </Block>
       </Block>
 
       <Block $style={sectionStyle}>

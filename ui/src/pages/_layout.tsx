@@ -11,6 +11,7 @@ const NO_NAV_ROUTES = [
   '/create-account',
   '/forgot-password',
   '/recovery/quiz',
+  '/recovery/stay-safe',
   '/preparedness/quiz',
 ];
 const GUEST_ONLY_ROUTES = ['/', '/login', '/create-account', '/forgot-password'];
@@ -31,16 +32,16 @@ export default function RootLayout() {
 
 function LayoutShell() {
   const { pathname } = useLocation();
-  const { user, loading } = useAuth();
+  const { user, initializing } = useAuth();
 
-  if (loading) {
+  if (initializing) {
     return <Loading text='Checking authentication...' />;
   }
 
   const isGuestOnly =
     GUEST_ONLY_ROUTES.includes(pathname) || pathname.startsWith('/reset-password/');
   if (user && isGuestOnly) {
-    return <Navigate to='/dashboard' replace />;
+    return <Navigate to='/resource-hub' replace />;
   }
 
   const showNav = !isNoNavRoute(pathname);

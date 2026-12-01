@@ -26,7 +26,7 @@ import { AuthCard } from './auth-card';
 export function LoginContent() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState<{
@@ -38,23 +38,23 @@ export function LoginContent() {
     event.preventDefault();
     setError('');
 
-    const success = await auth.login(username.trim(), password);
+    const success = await auth.login(email.trim(), password);
     if (success) {
       const result: SyncResult = await syncRecoverySituationIfNeeded();
       if (result.status === 'conflict') {
         setConflict({ localAnswers: result.localAnswers, situationId: result.situationId });
       } else {
-        navigate('/dashboard', { replace: true });
+        navigate('/resource-hub', { replace: true });
       }
     } else {
-      setError('Invalid username or password');
+      setError('Invalid email or password');
     }
   };
 
   const handleKeepServer = () => {
     dismissConflictAndKeepServer();
     setConflict(null);
-    navigate('/dashboard', { replace: true });
+    navigate('/resource-hub', { replace: true });
   };
 
   const handleUseLocal = async () => {
@@ -66,7 +66,7 @@ export function LoginContent() {
       }
     }
     setConflict(null);
-    navigate('/dashboard', { replace: true });
+    navigate('/resource-hub', { replace: true });
   };
 
   return (
@@ -91,7 +91,7 @@ export function LoginContent() {
         Sign-in your account.
       </Typography>
       <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
-        Enter your username and password to see your plan.
+        Enter your email and password to see your plan.
       </Typography>
 
       {error && (
@@ -106,12 +106,13 @@ export function LoginContent() {
         sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
       >
         <Typography variant='body2' sx={{ fontWeight: 500 }}>
-          Username:
+          Email:
         </Typography>
         <TextField
-          placeholder='Enter your username'
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          placeholder='Enter your email'
+          type='email'
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           required
           fullWidth
           disabled={auth.loading}

@@ -28,8 +28,13 @@ export function ForgotPasswordContent() {
         variables: { email: email.trim().toLowerCase() },
       });
       setStep('sent');
-    } catch {
-      setError('Something went wrong. Please try again.');
+    } catch (err: any) {
+      const message = err?.graphQLErrors?.[0]?.message ?? err?.message ?? '';
+      if (message.includes('does not have an associated account')) {
+        setError('That email does not have an associated account.');
+      } else {
+        setError('Something went wrong. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
