@@ -78,9 +78,7 @@ export function BottomNav() {
                 className='material-symbols-outlined'
                 style={{
                   fontSize: 22,
-                  fontVariationSettings: isActive
-                    ? "'FILL' 1, 'wght' 500"
-                    : "'FILL' 0, 'wght' 400",
+                  fontVariationSettings: isActive ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400",
                 }}
               >
                 {item.icon}

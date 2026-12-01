@@ -129,10 +129,7 @@ export default function StaySafe() {
               >
                 {resource.title}
               </Typography>
-              <Typography
-                variant='body2'
-                sx={{ color: colors.mediumGray, lineHeight: 1.5, mb: 2 }}
-              >
+              <Typography variant='body2' sx={{ color: colors.mediumGray, lineHeight: 1.5, mb: 2 }}>
                 {resource.description}
               </Typography>
               <Link

@@ -47,8 +47,6 @@ import {
   situationToQuizAnswers,
 } from '../../lib/situation-utils';
 
-
-
 const TOTAL_STEPS_LOGGED_IN = 7; // steps 0-6
 const TOTAL_STEPS_LOGGED_OUT = 9; // steps 0-6 + name (7) + ending (8)
 

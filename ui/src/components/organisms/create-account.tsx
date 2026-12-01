@@ -77,11 +77,7 @@ export function CreateAccountContent() {
       return;
     }
 
-    const result = await auth.signup(
-      email.trim().toLowerCase(),
-      firstName.trim(),
-      password
-    );
+    const result = await auth.signup(email.trim().toLowerCase(), firstName.trim(), password);
     if (result.success) {
       const syncResult: SyncResult = await syncRecoverySituationIfNeeded();
       if (syncResult.status === 'conflict') {

@@ -46,17 +46,16 @@ export const colors = {
 };
 
 export const categoryColors = {
-  health:     { bg: '#FBE8FA', text: '#A40079' },
-  repairs:    { bg: '#E3EFFF', text: '#145394' },
-  housing:    { bg: '#E7E9FF', text: '#272B9D' },
+  health: { bg: '#FBE8FA', text: '#A40079' },
+  repairs: { bg: '#E3EFFF', text: '#145394' },
+  housing: { bg: '#E7E9FF', text: '#272B9D' },
   belongings: { bg: '#F9E4EF', text: '#A51F50' },
 } as const;
 
 export const artworkPatterns = {
   guide:
     'repeating-linear-gradient(180deg, transparent 0 8px, rgba(102, 71, 133, 0.08) 8px 10px), linear-gradient(135deg, #F3EDFA, #E8DEF3)',
-  blue:
-    'repeating-linear-gradient(0deg, transparent 0 19px, rgba(57, 110, 169, 0.14) 19px 20px), repeating-linear-gradient(90deg, transparent 0 21px, rgba(57, 110, 169, 0.14) 21px 22px), linear-gradient(135deg, #E3F0FF, #D7E9FC)',
+  blue: 'repeating-linear-gradient(0deg, transparent 0 19px, rgba(57, 110, 169, 0.14) 19px 20px), repeating-linear-gradient(90deg, transparent 0 21px, rgba(57, 110, 169, 0.14) 21px 22px), linear-gradient(135deg, #E3F0FF, #D7E9FC)',
 } as const;
 
 export const fontSizes = {

@@ -3,13 +3,7 @@ import { Box, Paper, Typography } from '../components/base-web';
 import { PageHeader } from '../components/molecules/page-header';
 import { PageContainer } from '../components/molecules/page-container';
 import { useSituationRecord } from './profile/data';
-import {
-  colors,
-  categoryColors,
-  artworkPatterns,
-  fontSizes,
-  radii,
-} from '../theme';
+import { colors, categoryColors, artworkPatterns, fontSizes, radii } from '../theme';
 
 const START_HERE_RESOURCES = [
   'Applying for help from FEMA',
