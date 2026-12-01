@@ -285,8 +285,32 @@ export type MutationUpdateUserArgs = {
   input: UpdateUserInput;
 };
 
+export type NearbyResource = {
+  __typename?: 'NearbyResource';
+  address?: Maybe<Scalars['String']['output']>;
+  category: NearbyResourceCategory;
+  distanceMeters: Scalars['Int']['output'];
+  hasEmergencyCare: Scalars['Boolean']['output'];
+  id: Scalars['ID']['output'];
+  latitude: Scalars['Float']['output'];
+  longitude: Scalars['Float']['output'];
+  name: Scalars['String']['output'];
+  openingHours?: Maybe<Scalars['String']['output']>;
+  phone?: Maybe<Scalars['String']['output']>;
+  source: Scalars['String']['output'];
+  website?: Maybe<Scalars['String']['output']>;
+};
+
+export type NearbyResourceCategory =
+  | 'assembly_point'
+  | 'clinic'
+  | 'hospital'
+  | 'pharmacy'
+  | 'shelter';
+
 export type Query = {
   __typename?: 'Query';
+  findNearbyResources: Array<NearbyResource>;
   geocodeAddress?: Maybe<GeocodeResult>;
   geocodeZip?: Maybe<GeocodeResult>;
   getDisastersForLocation: Array<DisasterOption>;
@@ -301,9 +325,17 @@ export type Query = {
   getSituationsByUser: Array<Situation>;
   getUser?: Maybe<User>;
   getUserByEmail?: Maybe<User>;
-  getUserByUsername?: Maybe<User>;
   getUsers: Array<User>;
   validateResetToken: Scalars['Boolean']['output'];
+};
+
+
+export type QueryFindNearbyResourcesArgs = {
+  categories?: InputMaybe<Array<NearbyResourceCategory>>;
+  latitude: Scalars['Float']['input'];
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  longitude: Scalars['Float']['input'];
+  radiusMeters?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -381,11 +413,6 @@ export type QueryGetUserArgs = {
 
 export type QueryGetUserByEmailArgs = {
   email: Scalars['String']['input'];
-};
-
-
-export type QueryGetUserByUsernameArgs = {
-  username: Scalars['String']['input'];
 };
 
 
@@ -479,7 +506,6 @@ export type User = {
   phoneNumber?: Maybe<Scalars['String']['output']>;
   role: UserRole;
   updatedAt?: Maybe<Scalars['DateTime']['output']>;
-  username?: Maybe<Scalars['String']['output']>;
 };
 
 export type UserRole =
@@ -502,13 +528,6 @@ export type UpdateUserMutationVariables = Exact<{
 
 
 export type UpdateUserMutation = { __typename?: 'Mutation', updateUser: { __typename?: 'User', id: string, email: string, firstName?: string | null, phoneNumber?: string | null, role: UserRole, createdAt?: any | null, updatedAt?: any | null } };
-
-export type GetUserByUsernameQueryVariables = Exact<{
-  username: Scalars['String']['input'];
-}>;
-
-
-export type GetUserByUsernameQuery = { __typename?: 'Query', getUserByUsername?: { __typename?: 'User', id: string, email: string, firstName?: string | null, role: UserRole, createdAt?: any | null, updatedAt?: any | null } | null };
 
 export type GetUsersQueryVariables = Exact<{
   limit?: InputMaybe<Scalars['Int']['input']>;
@@ -634,6 +653,17 @@ export type ClaimGuestSituationMutationVariables = Exact<{
 
 
 export type ClaimGuestSituationMutation = { __typename?: 'Mutation', claimGuestSituation?: { __typename?: 'Situation', id: string } | null };
+
+export type FindNearbyResourcesQueryVariables = Exact<{
+  latitude: Scalars['Float']['input'];
+  longitude: Scalars['Float']['input'];
+  radiusMeters?: InputMaybe<Scalars['Int']['input']>;
+  categories?: InputMaybe<Array<NearbyResourceCategory> | NearbyResourceCategory>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type FindNearbyResourcesQuery = { __typename?: 'Query', findNearbyResources: Array<{ __typename?: 'NearbyResource', id: string, category: NearbyResourceCategory, name: string, latitude: number, longitude: number, distanceMeters: number, address?: string | null, phone?: string | null, website?: string | null, openingHours?: string | null, hasEmergencyCare: boolean }> };
 
 export const GeocodeFieldsFragmentDoc = gql`
     fragment GeocodeFields on GeocodeResult {
@@ -773,54 +803,6 @@ export function useUpdateUserMutation(baseOptions?: ApolloReactHooks.MutationHoo
 export type UpdateUserMutationHookResult = ReturnType<typeof useUpdateUserMutation>;
 export type UpdateUserMutationResult = ApolloReactCommon.MutationResult<UpdateUserMutation>;
 export type UpdateUserMutationOptions = ApolloReactCommon.BaseMutationOptions<UpdateUserMutation, UpdateUserMutationVariables>;
-export const GetUserByUsernameDocument = gql`
-    query GetUserByUsername($username: String!) {
-  getUserByUsername(username: $username) {
-    id
-    email
-    firstName
-    role
-    createdAt
-    updatedAt
-  }
-}
-    `;
-
-/**
- * __useGetUserByUsernameQuery__
- *
- * To run a query within a React component, call `useGetUserByUsernameQuery` and pass it any options that fit your needs.
- * When your component renders, `useGetUserByUsernameQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useGetUserByUsernameQuery({
- *   variables: {
- *      username: // value for 'username'
- *   },
- * });
- */
-export function useGetUserByUsernameQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetUserByUsernameQuery, GetUserByUsernameQueryVariables> & ({ variables: GetUserByUsernameQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
-        const options = {...defaultOptions, ...baseOptions}
-        return ApolloReactHooks.useQuery<GetUserByUsernameQuery, GetUserByUsernameQueryVariables>(GetUserByUsernameDocument, options);
-      }
-export function useGetUserByUsernameLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetUserByUsernameQuery, GetUserByUsernameQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return ApolloReactHooks.useLazyQuery<GetUserByUsernameQuery, GetUserByUsernameQueryVariables>(GetUserByUsernameDocument, options);
-        }
-// @ts-ignore
-export function useGetUserByUsernameSuspenseQuery(baseOptions?: ApolloReactHooks.SuspenseQueryHookOptions<GetUserByUsernameQuery, GetUserByUsernameQueryVariables>): ApolloReactHooks.UseSuspenseQueryResult<GetUserByUsernameQuery, GetUserByUsernameQueryVariables>;
-export function useGetUserByUsernameSuspenseQuery(baseOptions?: ApolloReactHooks.SkipToken | ApolloReactHooks.SuspenseQueryHookOptions<GetUserByUsernameQuery, GetUserByUsernameQueryVariables>): ApolloReactHooks.UseSuspenseQueryResult<GetUserByUsernameQuery | undefined, GetUserByUsernameQueryVariables>;
-export function useGetUserByUsernameSuspenseQuery(baseOptions?: ApolloReactHooks.SkipToken | ApolloReactHooks.SuspenseQueryHookOptions<GetUserByUsernameQuery, GetUserByUsernameQueryVariables>) {
-          const options = baseOptions === ApolloReactHooks.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return ApolloReactHooks.useSuspenseQuery<GetUserByUsernameQuery, GetUserByUsernameQueryVariables>(GetUserByUsernameDocument, options);
-        }
-export type GetUserByUsernameQueryHookResult = ReturnType<typeof useGetUserByUsernameQuery>;
-export type GetUserByUsernameLazyQueryHookResult = ReturnType<typeof useGetUserByUsernameLazyQuery>;
-export type GetUserByUsernameSuspenseQueryHookResult = ReturnType<typeof useGetUserByUsernameSuspenseQuery>;
-export type GetUserByUsernameQueryResult = ApolloReactCommon.QueryResult<GetUserByUsernameQuery, GetUserByUsernameQueryVariables>;
 export const GetUsersDocument = gql`
     query GetUsers($limit: Int = 25, $offset: Int = 0) {
   getUsers(limit: $limit, offset: $offset) {
@@ -1519,3 +1501,66 @@ export function useClaimGuestSituationMutation(baseOptions?: ApolloReactHooks.Mu
 export type ClaimGuestSituationMutationHookResult = ReturnType<typeof useClaimGuestSituationMutation>;
 export type ClaimGuestSituationMutationResult = ApolloReactCommon.MutationResult<ClaimGuestSituationMutation>;
 export type ClaimGuestSituationMutationOptions = ApolloReactCommon.BaseMutationOptions<ClaimGuestSituationMutation, ClaimGuestSituationMutationVariables>;
+export const FindNearbyResourcesDocument = gql`
+    query FindNearbyResources($latitude: Float!, $longitude: Float!, $radiusMeters: Int, $categories: [NearbyResourceCategory!], $limit: Int) {
+  findNearbyResources(
+    latitude: $latitude
+    longitude: $longitude
+    radiusMeters: $radiusMeters
+    categories: $categories
+    limit: $limit
+  ) {
+    id
+    category
+    name
+    latitude
+    longitude
+    distanceMeters
+    address
+    phone
+    website
+    openingHours
+    hasEmergencyCare
+  }
+}
+    `;
+
+/**
+ * __useFindNearbyResourcesQuery__
+ *
+ * To run a query within a React component, call `useFindNearbyResourcesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useFindNearbyResourcesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useFindNearbyResourcesQuery({
+ *   variables: {
+ *      latitude: // value for 'latitude'
+ *      longitude: // value for 'longitude'
+ *      radiusMeters: // value for 'radiusMeters'
+ *      categories: // value for 'categories'
+ *      limit: // value for 'limit'
+ *   },
+ * });
+ */
+export function useFindNearbyResourcesQuery(baseOptions: ApolloReactHooks.QueryHookOptions<FindNearbyResourcesQuery, FindNearbyResourcesQueryVariables> & ({ variables: FindNearbyResourcesQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<FindNearbyResourcesQuery, FindNearbyResourcesQueryVariables>(FindNearbyResourcesDocument, options);
+      }
+export function useFindNearbyResourcesLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<FindNearbyResourcesQuery, FindNearbyResourcesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<FindNearbyResourcesQuery, FindNearbyResourcesQueryVariables>(FindNearbyResourcesDocument, options);
+        }
+// @ts-ignore
+export function useFindNearbyResourcesSuspenseQuery(baseOptions?: ApolloReactHooks.SuspenseQueryHookOptions<FindNearbyResourcesQuery, FindNearbyResourcesQueryVariables>): ApolloReactHooks.UseSuspenseQueryResult<FindNearbyResourcesQuery, FindNearbyResourcesQueryVariables>;
+export function useFindNearbyResourcesSuspenseQuery(baseOptions?: ApolloReactHooks.SkipToken | ApolloReactHooks.SuspenseQueryHookOptions<FindNearbyResourcesQuery, FindNearbyResourcesQueryVariables>): ApolloReactHooks.UseSuspenseQueryResult<FindNearbyResourcesQuery | undefined, FindNearbyResourcesQueryVariables>;
+export function useFindNearbyResourcesSuspenseQuery(baseOptions?: ApolloReactHooks.SkipToken | ApolloReactHooks.SuspenseQueryHookOptions<FindNearbyResourcesQuery, FindNearbyResourcesQueryVariables>) {
+          const options = baseOptions === ApolloReactHooks.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useSuspenseQuery<FindNearbyResourcesQuery, FindNearbyResourcesQueryVariables>(FindNearbyResourcesDocument, options);
+        }
+export type FindNearbyResourcesQueryHookResult = ReturnType<typeof useFindNearbyResourcesQuery>;
+export type FindNearbyResourcesLazyQueryHookResult = ReturnType<typeof useFindNearbyResourcesLazyQuery>;
+export type FindNearbyResourcesSuspenseQueryHookResult = ReturnType<typeof useFindNearbyResourcesSuspenseQuery>;
+export type FindNearbyResourcesQueryResult = ApolloReactCommon.QueryResult<FindNearbyResourcesQuery, FindNearbyResourcesQueryVariables>;

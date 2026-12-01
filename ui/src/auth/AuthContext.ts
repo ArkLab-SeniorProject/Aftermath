@@ -2,7 +2,6 @@ import { createContext } from 'react';
 
 export type User = {
   id: string;
-  username?: string | null;
   email: string;
   firstName?: string | null;
   phoneNumber?: string | null;

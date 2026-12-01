@@ -28,7 +28,6 @@ function toUser(data: any): User | null {
   if (!data) return null;
   return {
     id: data.id,
-    username: data.username ?? null,
     email: data.email ?? null,
     firstName: data.firstName ?? null,
     phoneNumber: data.phoneNumber ?? null,

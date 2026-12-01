@@ -45,19 +45,6 @@ export const UPDATE_USER = gql`
   }
 `;
 
-export const GET_USER_BY_USERNAME = gql`
-  query GetUserByUsername($username: String!) {
-    getUserByUsername(username: $username) {
-      id
-      email
-      firstName
-      role
-      createdAt
-      updatedAt
-    }
-  }
-`;
-
 export const GET_USERS = gql`
   query GetUsers($limit: Int = 25, $offset: Int = 0) {
     getUsers(limit: $limit, offset: $offset) {
@@ -308,6 +295,38 @@ export const CLAIM_GUEST_SITUATION = gql`
   mutation ClaimGuestSituation($guestToken: String!) {
     claimGuestSituation(guestToken: $guestToken) {
       id
+    }
+  }
+`;
+
+// Resource-locator map: nearby hospitals, shelters, etc. (OpenStreetMap)
+
+export const FIND_NEARBY_RESOURCES = gql`
+  query FindNearbyResources(
+    $latitude: Float!
+    $longitude: Float!
+    $radiusMeters: Int
+    $categories: [NearbyResourceCategory!]
+    $limit: Int
+  ) {
+    findNearbyResources(
+      latitude: $latitude
+      longitude: $longitude
+      radiusMeters: $radiusMeters
+      categories: $categories
+      limit: $limit
+    ) {
+      id
+      category
+      name
+      latitude
+      longitude
+      distanceMeters
+      address
+      phone
+      website
+      openingHours
+      hasEmergencyCare
     }
   }
 `;
