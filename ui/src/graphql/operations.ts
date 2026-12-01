@@ -45,8 +45,6 @@ export const UPDATE_USER = gql`
   }
 `;
 
-
-
 export const GET_USERS = gql`
   query GetUsers($limit: Int = 25, $offset: Int = 0) {
     getUsers(limit: $limit, offset: $offset) {
