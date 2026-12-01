@@ -1,7 +1,9 @@
+// Map for the resource locator, using Leaflet directly (BSD-2-Clause license).
+// react-leaflet is not used because its Hippocratic-2.1 license fails the repo's license check.
+
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useEffect, useMemo } from 'react';
-import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet';
+import { useEffect, useRef } from 'react';
 import type { FindNearbyResourcesQuery, NearbyResourceCategory } from '../../generated';
 import { CATEGORIES } from './categories';
 
@@ -21,7 +23,7 @@ interface ResourceMapProps {
 }
 
 // whole continental US until the user searches
-const DEFAULT_CENTER: [number, number] = [39.5, -98.35];
+const DEFAULT_CENTER: L.LatLngTuple = [39.5, -98.35];
 const DEFAULT_ZOOM = 4;
 
 // OpenStreetMap's own tile server: free, no key, fine for development and the demo.
@@ -45,7 +47,7 @@ function pinIcon(category: NearbyResourceCategory, selected: boolean): L.DivIcon
     className: '', // removes Leaflet's default white square
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
-    html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:#fff;border:2px solid ${color};color:${color};display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3)"><span class="material-symbols-outlined" style="font-size:${size * 0.55}px">${icon}</span></div>`,
+    html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:#fff;border:2px solid ${color};color:${color};display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer"><span class="material-symbols-outlined" style="font-size:${size * 0.55}px">${icon}</span></div>`,
   });
   iconCache.set(key, divIcon);
   return divIcon;
@@ -58,52 +60,6 @@ const searchIcon = L.divIcon({
   html: '<div style="width:16px;height:16px;border-radius:50%;background:#062F41;border:3px solid #fff;box-shadow:0 0 0 1px #062F41"></div>',
 });
 
-// zooms the map to show the search point and every result whenever a new search comes back
-function FitToResults({
-  center,
-  resources,
-  bottomInset,
-}: Pick<ResourceMapProps, 'center' | 'resources' | 'bottomInset'>) {
-  const map = useMap();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: refit only for new results, not when the sheet moves
-  useEffect(() => {
-    if (!center) return;
-    const points: [number, number][] = [
-      [center.latitude, center.longitude],
-      ...resources.map((r): [number, number] => [r.latitude, r.longitude]),
-    ];
-    if (points.length === 1) {
-      map.setView(points[0], 13);
-      return;
-    }
-    map.fitBounds(L.latLngBounds(points), {
-      paddingTopLeft: [24, 80], // room for the search bar
-      paddingBottomRight: [24, bottomInset + 24],
-      maxZoom: 15,
-    });
-  }, [map, center, resources]);
-  return null;
-}
-
-// flies to a resource picked in the list or on the map
-function FlyToSelected({
-  resources,
-  selectedId,
-}: {
-  resources: NearbyResource[];
-  selectedId: string | null;
-}) {
-  const map = useMap();
-  useEffect(() => {
-    const resource = resources.find((r) => r.id === selectedId);
-    if (!resource) return;
-    map.flyTo([resource.latitude, resource.longitude], Math.max(map.getZoom(), 15), {
-      duration: 0.6,
-    });
-  }, [map, resources, selectedId]);
-  return null;
-}
-
 export function ResourceMap({
   center,
   resources,
@@ -111,34 +67,97 @@ export function ResourceMap({
   onSelect,
   bottomInset,
 }: ResourceMapProps) {
-  const searchPoint = useMemo<[number, number] | null>(
-    () => (center ? [center.latitude, center.longitude] : null),
-    [center]
-  );
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const pinsRef = useRef<L.LayerGroup | null>(null);
+  const searchPinRef = useRef<L.Marker | null>(null);
+  // latest values for Leaflet's event handlers and the fit effect, without re-running effects.
+  // The map refits only when a new search comes back (or a chip changes the pins), not when the
+  // sheet moves: refitting while someone drags the sheet or pans the map would yank the view around.
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  const bottomInsetRef = useRef(bottomInset);
+  bottomInsetRef.current = bottomInset;
 
-  return (
-    <MapContainer
-      center={DEFAULT_CENTER}
-      zoom={DEFAULT_ZOOM}
-      zoomControl={false} // pinch/scroll to zoom; buttons would sit under the search bar
-      style={{ width: '100%', height: '100%' }}
-    >
-      <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
-      <FitToResults center={center} resources={resources} bottomInset={bottomInset} />
-      <FlyToSelected resources={resources} selectedId={selectedId} />
+  // create the map once; remove it when the page closes
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const map = L.map(containerRef.current, {
+      center: DEFAULT_CENTER,
+      zoom: DEFAULT_ZOOM,
+      zoomControl: false, // pinch/scroll to zoom; buttons would sit under the search bar
+    });
+    L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 19 }).addTo(map);
+    pinsRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      pinsRef.current = null;
+      searchPinRef.current = null;
+    };
+  }, []);
 
-      {searchPoint && <Marker position={searchPoint} icon={searchIcon} interactive={false} />}
+  // draw a pin for each resource (and redraw when the selection changes, so it grows)
+  useEffect(() => {
+    const pins = pinsRef.current;
+    if (!pins) return;
+    pins.clearLayers();
+    for (const resource of resources) {
+      L.marker([resource.latitude, resource.longitude], {
+        icon: pinIcon(resource.category, resource.id === selectedId),
+        title: resource.name,
+        alt: resource.name,
+        keyboard: true,
+      })
+        .on('click', () => onSelectRef.current(resource.id))
+        .addTo(pins);
+    }
+  }, [resources, selectedId]);
 
-      {resources.map((resource) => (
-        <Marker
-          key={resource.id}
-          position={[resource.latitude, resource.longitude]}
-          icon={pinIcon(resource.category, resource.id === selectedId)}
-          eventHandlers={{ click: () => onSelect(resource.id) }}
-        />
-      ))}
-    </MapContainer>
-  );
+  // dot for the searched location, and zoom to fit it plus every result after each new search
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!center) {
+      // failed or no search: remove the old location dot
+      searchPinRef.current?.remove();
+      searchPinRef.current = null;
+      return;
+    }
+
+    const point: L.LatLngTuple = [center.latitude, center.longitude];
+    if (searchPinRef.current) searchPinRef.current.setLatLng(point);
+    else {
+      searchPinRef.current = L.marker(point, { icon: searchIcon, interactive: false }).addTo(map);
+    }
+
+    const points: L.LatLngTuple[] = [
+      point,
+      ...resources.map((r): L.LatLngTuple => [r.latitude, r.longitude]),
+    ];
+    if (points.length === 1) {
+      map.setView(point, 13);
+      return;
+    }
+    map.fitBounds(L.latLngBounds(points), {
+      paddingTopLeft: [24, 80], // room for the search bar
+      paddingBottomRight: [24, bottomInsetRef.current + 24],
+      maxZoom: 15,
+    });
+  }, [center, resources]);
+
+  // fly to a resource picked in the list or on the map
+  useEffect(() => {
+    const map = mapRef.current;
+    const resource = resources.find((r) => r.id === selectedId);
+    if (!map || !resource) return;
+    map.flyTo([resource.latitude, resource.longitude], Math.max(map.getZoom(), 15), {
+      duration: 0.6,
+    });
+  }, [resources, selectedId]);
+
+  return <div ref={containerRef} style={{ width: '100%', height: '100%' }} />;
 }
 
 export default ResourceMap;

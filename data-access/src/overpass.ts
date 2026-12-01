@@ -15,7 +15,7 @@
 //   Original ENDPOINTS order:  gall.openstreetmap.de, overpass-api.de, overpass.kumi.systems
 //     -> keep overpass.private.coffee instead of overpass.kumi.systems either way (kumi moved there)
 //   Original SERVER_TIMEOUT_S: 25
-//   Original FETCH_TIMEOUT_MS: 30_000
+//   Original FETCH_TIMEOUT_MS: 30_000 (always keep it ~5 s longer than SERVER_TIMEOUT_S)
 
 // tried in order, one at a time
 // re-check with a quick curl if this order ever needs to change
@@ -32,8 +32,14 @@ const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 // ex: OVERPASS_USER_AGENT=AftermathSeniorProject/1.0 (your-email@drexel.edu)
 const USER_AGENT =
   process.env.OVERPASS_USER_AGENT ?? 'AftermathSeniorProject/1.0 (replace with a team contact)';
+if (process.env.VERCEL && !process.env.OVERPASS_USER_AGENT) {
+  console.warn(
+    '[overpass] OVERPASS_USER_AGENT is not set; Overpass servers may reject or throttle requests'
+  );
+}
 const SERVER_TIMEOUT_S = 15; // TEMPORARY, original 25 (see TODO above). overpass aborts the query after this long
-const FETCH_TIMEOUT_MS = 15_000; // TEMPORARY, original 30_000 (see TODO above)
+// must be longer than SERVER_TIMEOUT_S, so an answer that arrives near the server's limit isn't cut off
+const FETCH_TIMEOUT_MS = 20_000; // TEMPORARY, original 30_000 (see TODO above)
 const COORD_DECIMALS = 3; // about 100 m; also keeps a person's exact location private
 const DEFAULT_RADIUS_M = 10_000;
 const MAX_RADIUS_M = 25_000;
@@ -109,9 +115,19 @@ const inFlight = new Map<string, Promise<Resource[]>>();
 
 // all Overpass requests go through this queue so only one is ever running at a time
 let queue: Promise<unknown> = Promise.resolve();
+// at most this many searches wait in line; more than that and new searches fail fast
+// (protects the shared Overpass quota if someone floods the map with different locations)
+const MAX_QUEUED = 5;
+let queued = 0;
 
 function runOneAtATime<T>(task: () => Promise<T>): Promise<T> {
-  const result = queue.then(task);
+  if (queued >= MAX_QUEUED) {
+    return Promise.reject(new Error('Too many map searches waiting; try again shortly'));
+  }
+  queued++;
+  const result = queue.then(task).finally(() => {
+    queued--;
+  });
   queue = result.catch(() => undefined); // a failed request must not block the ones behind it
   return result;
 }

@@ -29,7 +29,9 @@ import {
 } from '../generated';
 import { apolloClient } from '../lib/apollo-client';
 
-const SEARCH_RADIUS_METERS = 10_000; // about 6 miles (backend max is 25,000)
+const SEARCH_RADIUS_METERS = 10_000; // about 6 miles (backend allows 100 to 25,000)
+// the backend's maximum, so filtering by chip doesn't miss places beyond the nearest few hundred
+const RESULT_LIMIT = 500;
 
 // ZIP or address -> point (and a label for the search bar)
 async function geocode(query: string): Promise<(LatLng & { label: string }) | null> {
@@ -45,7 +47,7 @@ async function geocode(query: string): Promise<(LatLng & { label: string }) | nu
   const { data } = await apolloClient.query<GeocodeAddressQuery, GeocodeAddressQueryVariables>({
     query: GeocodeAddressDocument,
     variables: { address: query },
-    fetchPolicy: 'network-only', // don't keep addresses in the Apollo cache
+    fetchPolicy: 'no-cache', // don't keep addresses in the Apollo cache
   });
   const result = data?.geocodeAddress;
   return result
@@ -75,31 +77,39 @@ export default function MapPage() {
 
   const search = useCallback(async (rawQuery: string) => {
     const trimmed = rawQuery.trim();
+    // a new search always replaces the previous one, even if this one is rejected below
+    const searchId = ++latestSearch.current;
+    setSelectedId(null);
+    setDetailsOpen(false);
+
     if (!/^\d{5}$/.test(trimmed) && trimmed.length < 5) {
+      setLoading(false);
       setError('Enter a 5-digit ZIP code or a street address.');
       return;
     }
 
-    const searchId = ++latestSearch.current;
     setLoading(true);
     setError(null);
-    setSelectedId(null);
-    setDetailsOpen(false);
     setHasSearched(true);
+
+    // failed search: clear the old results and the old location dot, so nothing stale is shown
+    const showFailure = (message: string) => {
+      setResources([]);
+      setCenter(null);
+      setError(message);
+    };
 
     try {
       const point = await geocode(trimmed);
       if (searchId !== latestSearch.current) return;
       if (!point) {
-        setResources([]);
-        setError(
+        showFailure(
           /^\d{5}$/.test(trimmed)
             ? "We couldn't find that ZIP code. Please check it and try again."
             : "We couldn't find that address. Try adding the city and state, or use a ZIP code."
         );
         return;
       }
-      setQuery(point.label);
 
       const { data } = await apolloClient.query<
         FindNearbyResourcesQuery,
@@ -110,17 +120,21 @@ export default function MapPage() {
           latitude: point.latitude,
           longitude: point.longitude,
           radiusMeters: SEARCH_RADIUS_METERS,
+          limit: RESULT_LIMIT,
         },
+        // distances depend on the search point, so results must not be shared through the cache;
+        // the backend already caches Overpass answers for 10 minutes
+        fetchPolicy: 'no-cache',
       });
       if (searchId !== latestSearch.current) return;
 
+      setQuery(point.label);
       setCenter({ latitude: point.latitude, longitude: point.longitude });
       setResources(data?.findNearbyResources ?? []);
       setSheetState('normal');
     } catch {
       if (searchId !== latestSearch.current) return;
-      setResources([]);
-      setError('Something went wrong finding resources. Please try again in a moment.');
+      showFailure('Something went wrong finding resources. Please try again in a moment.');
     } finally {
       if (searchId === latestSearch.current) setLoading(false);
     }

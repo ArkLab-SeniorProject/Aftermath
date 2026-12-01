@@ -1,6 +1,5 @@
 import { useStyletron } from 'baseui';
 import { useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { Box, Button, Typography } from '../base-web';
 import { CATEGORIES, formatDistance, googleMapsDirectionsUrl } from './categories';
 import type { NearbyResource } from './resource-map';
@@ -15,18 +14,19 @@ interface ResourceDetailsProps {
 
 export function ResourceDetails({ resource, onClose }: ResourceDetailsProps) {
   const [css] = useStyletron();
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const { icon, color, label } = CATEGORIES[resource.category];
 
-  // focus the X when the panel opens, and let Escape close it
+  // open as a real modal: the browser keeps keyboard focus inside the panel, makes the page
+  // behind it unclickable, and draws it above everything (including the bottom nav)
   useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
     closeButton.current?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+    return () => dialog.close();
+  }, []);
 
   // OpenStreetMap has no "services" field, so this is built from what we do know
   // TODO: replace with real services once resources come from a richer source
@@ -37,58 +37,51 @@ export function ResourceDetails({ resource, onClose }: ResourceDetailsProps) {
   // phone numbers in OSM look like "+1 626 555 0100"; tel: links only want digits and +
   const telHref = resource.phone ? `tel:${resource.phone.replace(/[^\d+]/g, '')}` : null;
 
-  // rendered into <body> so it covers the bottom nav (the map page is its own stacking context)
-  return createPortal(
-    <>
-      {/* dark backdrop; tapping it closes the panel */}
-      <Box
-        aria-hidden='true'
-        onClick={onClose}
-        sx={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 1200, // above the bottom nav (1100)
-          backgroundColor: 'rgba(0, 0, 0, 0.45)',
-        }}
-      />
-
-      {/* native <dialog open> so screen readers announce it as a dialog */}
-      <dialog
-        open
-        aria-modal='true'
-        aria-labelledby='resource-details-title'
-        className={css({
-          position: 'fixed',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          top: 'auto',
-          zIndex: 1201,
-          width: '100%',
-          maxWidth: '600px',
-          marginTop: 0,
-          marginBottom: 0,
-          marginLeft: 'auto',
-          marginRight: 'auto',
-          maxHeight: '85vh',
-          overflowY: 'auto',
-          backgroundColor: '#fff',
-          color: '#1A1A1A',
-          borderTopWidth: 0,
-          borderRightWidth: 0,
-          borderBottomWidth: 0,
-          borderLeftWidth: 0,
-          borderTopLeftRadius: '24px',
-          borderTopRightRadius: '24px',
-          paddingTop: '24px',
-          paddingRight: '20px',
-          paddingBottom: '32px',
-          paddingLeft: '20px',
-        })}
-      >
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the backdrop click is a mouse shortcut; keyboard users close with Escape (onCancel) or the X button
+    <dialog
+      ref={dialogRef}
+      aria-labelledby='resource-details-title'
+      // Escape key: let React close it, so the open/closed state stays in map.tsx
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      // a click on the dialog element itself (not its content) is a click on the dark backdrop
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className={css({
+        position: 'fixed',
+        top: 'auto',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        width: '100%',
+        maxWidth: '600px',
+        maxHeight: '85vh',
+        marginTop: 'auto',
+        marginBottom: 0,
+        marginLeft: 'auto',
+        marginRight: 'auto',
+        paddingTop: 0,
+        paddingRight: 0,
+        paddingBottom: 0,
+        paddingLeft: 0,
+        borderTopWidth: 0,
+        borderRightWidth: 0,
+        borderBottomWidth: 0,
+        borderLeftWidth: 0,
+        borderTopLeftRadius: '24px',
+        borderTopRightRadius: '24px',
+        backgroundColor: '#fff',
+        color: '#1A1A1A',
+        overflowY: 'auto',
+        '::backdrop': { backgroundColor: 'rgba(0, 0, 0, 0.45)' },
+      })}
+    >
+      {/* the padding lives on this wrapper so clicks on it don't count as backdrop clicks */}
+      <Box sx={{ px: 2.5, pt: 3, pb: 4 }}>
         {/* header: icon, name, X */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
           <Box
@@ -202,9 +195,8 @@ export function ResourceDetails({ resource, onClose }: ResourceDetailsProps) {
         <Typography variant='caption' color='text.secondary' component='p' sx={{ mt: 2 }}>
           Info from OpenStreetMap contributors and may be out of date.
         </Typography>
-      </dialog>
-    </>,
-    document.body
+      </Box>
+    </dialog>
   );
 }
 
