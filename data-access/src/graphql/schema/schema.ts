@@ -107,6 +107,31 @@ export const schema = gql`
     individualAssistance: Boolean!
   }
 
+  # NEW: resource-locator map (Tiff)
+  # Nearby places from OpenStreetMap (Overpass API). Not saved in our database.
+  enum NearbyResourceCategory {
+    hospital
+    clinic
+    pharmacy
+    shelter
+    assembly_point
+  }
+
+  type NearbyResource {
+    id: ID! # OpenStreetMap id, ex: "way/123456"
+    category: NearbyResourceCategory!
+    name: String!
+    latitude: Float!
+    longitude: Float!
+    distanceMeters: Int!
+    address: String
+    phone: String
+    website: String
+    openingHours: String
+    hasEmergencyCare: Boolean!
+    source: String!
+  }
+
   enum GuideType {
     recovery
     preparedness
@@ -263,6 +288,15 @@ export const schema = gql`
     geocodeAddress(address: String!): GeocodeResult
     geocodeZip(zip: String!): GeocodeResult
     getDisastersForLocation(stateFips: String!, countyFips: String!, timeline: String): [DisasterOption!]!
+
+    # NEW: resource-locator map (OpenStreetMap / Overpass), nearest first
+    findNearbyResources(
+      latitude: Float!
+      longitude: Float!
+      radiusMeters: Int
+      categories: [NearbyResourceCategory!]
+      limit: Int
+    ): [NearbyResource!]!
 
     # Resources
     getResource(id: ID!): Resource
