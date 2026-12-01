@@ -34,7 +34,6 @@ function mapUser(doc: any) {
   if (!doc) return null;
   return {
     id: String(doc._id),
-    username: doc.username ?? null,
     email: doc.email ?? null,
     firstName: doc.first_name ?? null,
     phoneNumber: doc.phone_number ?? null,
@@ -130,12 +129,6 @@ export const queryResolvers = {
   getUser: async (_: unknown, args: { id: string }, ctx: Context) => {
     requireSelfOrAdmin(ctx, args.id);
     const doc = await ctx.mongoDb.collection('users').findOne({ _id: new ObjectId(args.id) });
-    return mapUser(doc);
-  },
-
-  getUserByUsername: async (_: unknown, args: { username: string }, ctx: Context) => {
-    requireAdmin(ctx);
-    const doc = await ctx.mongoDb.collection('users').findOne({ username: args.username });
     return mapUser(doc);
   },
 
