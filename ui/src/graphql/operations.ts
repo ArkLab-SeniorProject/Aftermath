@@ -311,3 +311,35 @@ export const CLAIM_GUEST_SITUATION = gql`
     }
   }
 `;
+
+// Resource-locator map: nearby hospitals, shelters, etc. (OpenStreetMap)
+
+export const FIND_NEARBY_RESOURCES = gql`
+  query FindNearbyResources(
+    $latitude: Float!
+    $longitude: Float!
+    $radiusMeters: Int
+    $categories: [NearbyResourceCategory!]
+    $limit: Int
+  ) {
+    findNearbyResources(
+      latitude: $latitude
+      longitude: $longitude
+      radiusMeters: $radiusMeters
+      categories: $categories
+      limit: $limit
+    ) {
+      id
+      category
+      name
+      latitude
+      longitude
+      distanceMeters
+      address
+      phone
+      website
+      openingHours
+      hasEmergencyCare
+    }
+  }
+`;

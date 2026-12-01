@@ -1,6 +1,8 @@
-import { queryResolvers, typeResolvers } from './query.resolvers.js';
-import { mutationResolvers } from './mutation.resolvers.js';
 import { DateTimeScalar, JsonScalar } from '../scalars.js';
+// resource-locator map resolvers (OpenStreetMap / Overpass)
+import { mapQueryResolvers } from './map.resolvers.js';
+import { mutationResolvers } from './mutation.resolvers.js';
+import { queryResolvers, typeResolvers } from './query.resolvers.js';
 // recovery quiz resolvers (Census Geocoder, OpenFEMA, guest saves)
 import {
   recoveryQuizMutationResolvers,
@@ -14,6 +16,7 @@ export const resolvers = {
   Query: {
     ...queryResolvers,
     ...recoveryQuizQueryResolvers,
+    ...mapQueryResolvers,
   },
 
   Mutation: {
