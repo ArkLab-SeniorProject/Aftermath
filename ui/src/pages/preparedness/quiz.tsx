@@ -58,8 +58,6 @@ const HOUSEHOLD_OPTIONS = [
 const RECOVERY_STORAGE_KEY = 'recovery_quiz_answers';
 const PREPAREDNESS_STORAGE_KEY = 'preparedness_quiz_answers';
 const QUESTION_COUNT = 4;
-const STEP_KEYS = ['location', 'home', 'household', 'name'] as const;
-
 type SituationRecord = GetSituationsByUserQuery['getSituationsByUser'][number];
 
 interface PreparednessAnswers {

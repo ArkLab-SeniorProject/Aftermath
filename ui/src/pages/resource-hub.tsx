@@ -465,8 +465,8 @@ export default function ResourceHub() {
                     px: 1.5,
                     py: 0.75,
                     borderRadius: radii.pill,
-                    bgcolor: index === 0 ? colors.tealAccent : cat!.bg,
-                    color: index === 0 ? colors.white : cat!.text,
+                    bgcolor: index === 0 ? colors.tealAccent : cat?.bg,
+                    color: index === 0 ? colors.white : cat?.text,
                     fontSize: fontSizes.base,
                     lineHeight: 1.2,
                   }}
