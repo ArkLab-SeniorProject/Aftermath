@@ -12,7 +12,6 @@ export const schema = gql`
   # ── User ──────────────────────────────────
   type User {
     id: ID!
-    username: String
     email: String!
     firstName: String
     phoneNumber: String
@@ -248,7 +247,6 @@ export const schema = gql`
   type Query {
     # Users
     getUser(id: ID!): User
-    getUserByUsername(username: String!): User
     getUserByEmail(email: String!): User
     getUsers(limit: Int = 25, offset: Int = 0): [User!]!
     validateResetToken(token: String!): Boolean!

@@ -45,18 +45,7 @@ export const UPDATE_USER = gql`
   }
 `;
 
-export const GET_USER_BY_USERNAME = gql`
-  query GetUserByUsername($username: String!) {
-    getUserByUsername(username: $username) {
-      id
-      email
-      firstName
-      role
-      createdAt
-      updatedAt
-    }
-  }
-`;
+
 
 export const GET_USERS = gql`
   query GetUsers($limit: Int = 25, $offset: Int = 0) {

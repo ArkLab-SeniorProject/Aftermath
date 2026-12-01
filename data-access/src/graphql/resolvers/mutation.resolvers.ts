@@ -82,7 +82,6 @@ export async function updateAndReturn(db: Db, collectionName: string, id: string
 function mapUser(doc: any) {
   return {
     id: String(doc._id),
-    username: doc.username ?? null,
     email: doc.email ?? null,
     firstName: doc.first_name ?? null,
     phoneNumber: doc.phone_number ?? null,

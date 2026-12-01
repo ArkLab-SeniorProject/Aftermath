@@ -51,6 +51,15 @@ export async function getDb(): Promise<Db> {
     .collection('situation')
     .createIndex({ guest_token_hash: 1 }, { unique: true, sparse: true });
 
+  // Drop rogue unique index on username that blocks signups (every new user
+  // has username null, and the unique constraint treats all nulls as duplicates).
+  try {
+    await db.collection('users').dropIndex('username_1');
+    console.log('[mongo] Dropped stale username_1 unique index');
+  } catch {
+    // Index already gone — nothing to do.
+  }
+
   return db;
 }
 
