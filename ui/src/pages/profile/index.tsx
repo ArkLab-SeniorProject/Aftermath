@@ -30,9 +30,7 @@ function getGuestDisplayName() {
       ) {
         return value.name.trim();
       }
-    } catch {
-      continue;
-    }
+    } catch {}
   }
   return '';
 }
