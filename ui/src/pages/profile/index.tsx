@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
 import {
-  Avatar,
   Box,
   Button,
   Dialog,
@@ -13,19 +12,51 @@ import {
   Paper,
   Typography,
 } from '../../components/base-web';
-import { PersonOutline } from '../../components/icons';
 import { CONTENT_MAX_WIDTH, colors, heroPattern, radii } from '../../theme';
+
+function getGuestDisplayName() {
+  for (const key of ['preparedness_quiz_answers', 'recovery_quiz_answers']) {
+    try {
+      const stored = localStorage.getItem(key);
+      if (!stored) continue;
+      const value: unknown = JSON.parse(stored);
+      if (
+        typeof value === 'object' &&
+        value !== null &&
+        !Array.isArray(value) &&
+        'name' in value &&
+        typeof value.name === 'string' &&
+        value.name.trim()
+      ) {
+        return value.name.trim();
+      }
+    } catch {}
+  }
+  return '';
+}
 
 export default function ProfilePage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
 
-  const displayName = user?.firstName?.trim() || user?.email.split('@')[0] || 'there';
+  const displayName =
+    user?.firstName?.trim() || user?.email.split('@')[0] || getGuestDisplayName() || 'there';
 
   return (
-    <Box sx={{ width: '100%' }}>
-      <Box sx={{ backgroundColor: colors.paleBlue, backgroundImage: heroPattern }}>
+    <Box
+      sx={{
+        width: '100%',
+        minHeight: '100dvh',
+        display: 'flex',
+        flexDirection: 'column',
+        bgcolor: colors.paleBlue,
+        backgroundImage: heroPattern,
+        backgroundAttachment: 'fixed',
+        mb: '-72px',
+      }}
+    >
+      <Box>
         <Box
           sx={{
             maxWidth: CONTENT_MAX_WIDTH,
@@ -49,128 +80,169 @@ export default function ProfilePage() {
         </Box>
       </Box>
 
-      <Box
-        sx={{
-          maxWidth: CONTENT_MAX_WIDTH,
-          mx: 'auto',
-          width: '100%',
-          px: 3,
-          pt: 3,
-          pb: 2,
-        }}
-      >
-        {user ? (
-          <>
-            <ProfileNavigationCard
-              title='Account details'
-              description='Name, email, and password'
-              onClick={() => navigate('/profile/account')}
-            />
+      <Box sx={{ flex: 1, width: '100%', bgcolor: 'background.paper' }}>
+        <Box
+          sx={{
+            maxWidth: CONTENT_MAX_WIDTH,
+            mx: 'auto',
+            width: '100%',
+            px: 3,
+            pt: 3,
+            pb: 10,
+          }}
+        >
+          {user ? (
+            <>
+              <ProfileNavigationCard
+                title='Account details'
+                description='Name, email, and password'
+                onClick={() => navigate('/profile/account')}
+              />
+              <ProfileNavigationCard
+                title='My situation'
+                description='Questionnaire answers'
+                onClick={() => navigate('/profile/situation')}
+              />
+            </>
+          ) : (
+            <Paper
+              sx={{
+                p: 3,
+                mb: 1,
+                color: colors.white,
+                bgcolor: colors.teal,
+                borderRadius: radii.card,
+              }}
+            >
+              <Typography variant='h6' fontWeight={700} gutterBottom>
+                Save your progress
+              </Typography>
+              <Typography variant='body2' sx={{ mb: 1.5, color: 'rgba(255,255,255,0.82)' }}>
+                Create a free account to keep your questionnaire answers, guides, and progress, and
+                pick up where you left off on any device.
+              </Typography>
+              <Button
+                fullWidth
+                onClick={() => navigate('/create-account')}
+                sx={{
+                  py: 1.25,
+                  borderRadius: radii.pill,
+                  bgcolor: colors.white,
+                  color: colors.black,
+                  '&:hover': { bgcolor: colors.paleBlue },
+                }}
+              >
+                Create an account
+              </Button>
+              <Typography
+                variant='body2'
+                sx={{ mt: 1.5, textAlign: 'center', color: 'rgba(255,255,255,0.9)' }}
+              >
+                Already have an account?{' '}
+                <Button
+                  variant='text'
+                  onClick={() => navigate('/login')}
+                  sx={{
+                    minWidth: 0,
+                    p: 0,
+                    color: 'inherit',
+                    textDecoration: 'underline',
+                    verticalAlign: 'baseline',
+                  }}
+                >
+                  Log in
+                </Button>
+              </Typography>
+            </Paper>
+          )}
+          {!user && (
             <ProfileNavigationCard
               title='My situation'
               description='Questionnaire answers'
               onClick={() => navigate('/profile/situation')}
             />
+          )}
 
-            <Box sx={{ mt: 2 }}>
-              <Typography variant='h6' fontWeight={700} gutterBottom>
-                Support for you
-              </Typography>
-              <Typography variant='subtitle1' fontWeight={500}>
-                Counseling and crisis lines:
-              </Typography>
-              <ContactList />
-              <Typography variant='subtitle1' fontWeight={500}>
-                Local groups and help near you:
-              </Typography>
-              <ContactList />
-            </Box>
-
-            <Box sx={{ mt: 2 }}>
-              <Typography variant='h5' fontWeight={700} color='primary.main' gutterBottom>
-                About Aftermath
-              </Typography>
-              <AboutLink
-                label='How we verify our information'
-                path='/about/verify'
-                navigate={navigate}
-              />
-              <AboutLink label='Frequent asked questions' path='/about/faqs' navigate={navigate} />
-              <AboutLink
-                label='Terms, privacy policy, and data use'
-                path='/about/terms'
-                navigate={navigate}
-              />
-              <AboutLink
-                label='Account deletion'
-                path='/about/delete-account'
-                navigate={navigate}
-              />
-            </Box>
-
-            <Button
-              fullWidth
-              onClick={() => setLogoutDialogOpen(true)}
-              sx={{ mt: 3, backgroundColor: colors.teal, py: 1.25 }}
-            >
-              Logout
-            </Button>
-
-            <Dialog
-              open={logoutDialogOpen}
-              onClose={() => setLogoutDialogOpen(false)}
-              disableEscapeKeyDown
-              size='min(360px, calc(100vw - 32px))'
-              sx={{
-                p: 2,
-                border: `4px solid ${colors.teal}`,
-                borderRadius: radii.control,
-                boxShadow: 'none',
-              }}
-            >
-              <DialogTitle sx={{ fontSize: '1rem', fontWeight: 500, mb: 1 }}>
-                Are you logging out?
-              </DialogTitle>
-              <DialogContent>
-                <DialogContentText>
-                  You can log back in at any time, we will save your progress.
-                </DialogContentText>
-              </DialogContent>
-              <DialogActions sx={{ gap: 1 }}>
-                <Button variant='outlined' fullWidth onClick={() => setLogoutDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  fullWidth
-                  onClick={() => {
-                    logout();
-                    navigate('/', { replace: true });
-                  }}
-                >
-                  Logout
-                </Button>
-              </DialogActions>
-            </Dialog>
-          </>
-        ) : (
-          <Paper sx={{ p: 3, textAlign: 'center' }}>
-            <Avatar sx={{ width: 64, height: 64, mx: 'auto', mb: 2, bgcolor: 'grey.300' }}>
-              <PersonOutline sx={{ fontSize: 36 }} />
-            </Avatar>
+          <Box sx={{ mt: 2 }}>
             <Typography variant='h6' fontWeight={700} gutterBottom>
-              You're not signed in
+              Support for you
             </Typography>
-            <Typography variant='body2' color='text.secondary' sx={{ mb: 2 }}>
-              Sign in or create an account to manage your details and save your situation.
+            <Typography variant='subtitle1' fontWeight={500}>
+              Counseling and crisis lines:
             </Typography>
-            <Button variant='contained' onClick={() => navigate('/login')} sx={{ mr: 1, mb: 1 }}>
-              Sign in
-            </Button>
-            <Button variant='outlined' onClick={() => navigate('/create-account')}>
-              Create account
-            </Button>
-          </Paper>
-        )}
+            <ContactList />
+            <Typography variant='subtitle1' fontWeight={500}>
+              Local groups and help near you:
+            </Typography>
+            <ContactList />
+          </Box>
+
+          <Box sx={{ mt: 2 }}>
+            <Typography variant='h5' fontWeight={700} color='primary.main' gutterBottom>
+              About Aftermath
+            </Typography>
+            <AboutLink
+              label='How we verify our information'
+              path='/about/verify'
+              navigate={navigate}
+            />
+            <AboutLink label='Frequent asked questions' path='/about/faqs' navigate={navigate} />
+            <AboutLink
+              label='Terms, privacy policy, and data use'
+              path='/about/terms'
+              navigate={navigate}
+            />
+            <AboutLink label='Account deletion' path='/about/delete-account' navigate={navigate} />
+          </Box>
+
+          {user && (
+            <>
+              <Button
+                fullWidth
+                onClick={() => setLogoutDialogOpen(true)}
+                sx={{ mt: 3, backgroundColor: colors.teal, py: 1.25 }}
+              >
+                Logout
+              </Button>
+
+              <Dialog
+                open={logoutDialogOpen}
+                onClose={() => setLogoutDialogOpen(false)}
+                disableEscapeKeyDown
+                size='min(360px, calc(100vw - 32px))'
+                sx={{
+                  p: 2,
+                  border: `4px solid ${colors.teal}`,
+                  borderRadius: radii.control,
+                  boxShadow: 'none',
+                }}
+              >
+                <DialogTitle sx={{ fontSize: '1rem', fontWeight: 500, mb: 1 }}>
+                  Are you logging out?
+                </DialogTitle>
+                <DialogContent>
+                  <DialogContentText>
+                    You can log back in at any time, we will save your progress.
+                  </DialogContentText>
+                </DialogContent>
+                <DialogActions sx={{ gap: 1 }}>
+                  <Button variant='outlined' fullWidth onClick={() => setLogoutDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    fullWidth
+                    onClick={() => {
+                      logout();
+                      navigate('/', { replace: true });
+                    }}
+                  >
+                    Logout
+                  </Button>
+                </DialogActions>
+              </Dialog>
+            </>
+          )}
+        </Box>
       </Box>
     </Box>
   );
@@ -196,21 +268,21 @@ function ProfileNavigationCard({
         gap: 1.5,
         p: 2,
         mb: 1,
-        color: colors.white,
-        backgroundColor: colors.teal,
-        border: 0,
+        color: colors.black,
+        backgroundColor: colors.paleBlue,
+        border: '1px solid #7CC5E9',
         borderRadius: radii.card,
         textAlign: 'left',
         cursor: 'pointer',
         fontFamily: 'inherit',
-        '&:hover': { backgroundColor: colors.teal },
+        '&:hover': { backgroundColor: '#E1F0F6' },
       }}
     >
       <Box sx={{ flex: 1 }}>
         <Typography variant='subtitle1' fontWeight={700}>
           {title}
         </Typography>
-        <Typography variant='body2' sx={{ color: 'rgba(255,255,255,0.82)' }}>
+        <Typography variant='body2' sx={{ color: colors.mediumGray }}>
           {description}
         </Typography>
       </Box>

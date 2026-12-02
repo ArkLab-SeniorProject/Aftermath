@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
 import { Alert, Box, Button, IconButton, Paper, Typography } from '../base-web';
-import { ArrowBack, EditOutlined } from '../icons';
+import { ArrowBack } from '../icons';
 import { CardShell } from '../molecules/card-shell';
 import { CONTENT_MAX_WIDTH, colors } from '../../theme';
 
@@ -13,6 +13,7 @@ export function ProfilePageShell({
   variant = 'screen',
   backTo = '/profile',
   backLabel = 'Back to profile',
+  onBack,
 }: {
   title: string;
   children: ReactNode;
@@ -20,17 +21,19 @@ export function ProfilePageShell({
   variant?: 'screen' | 'question';
   backTo?: string;
   backLabel?: string;
+  onBack?: () => void;
 }) {
   const navigate = useNavigate();
+  const handleBack = onBack ?? (() => navigate(backTo));
   return (
-    <CardShell>
+    <CardShell backgroundFixed bottomInset={72}>
       <Box
         sx={{
           maxWidth: CONTENT_MAX_WIDTH,
           mx: 'auto',
           px: 3,
           pt: { xs: 2.5, md: 3 },
-          pb: 2,
+          pb: 10,
           width: '100%',
         }}
       >
@@ -38,7 +41,7 @@ export function ProfilePageShell({
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
             <IconButton
               aria-label={backLabel}
-              onClick={() => navigate(backTo)}
+              onClick={handleBack}
               sx={{ width: 40, height: 40, color: colors.black, ml: -1 }}
             >
               <ArrowBack />
@@ -51,7 +54,7 @@ export function ProfilePageShell({
           <>
             <IconButton
               aria-label={backLabel}
-              onClick={() => navigate(backTo)}
+              onClick={handleBack}
               sx={{ width: 40, height: 40, color: colors.black, ml: -1, mb: 1 }}
             >
               <ArrowBack />
@@ -99,35 +102,22 @@ export function SignInToEdit() {
 export function SectionCard({
   title,
   value,
-  onEdit,
 }: {
   title: string;
   value: ReactNode;
-  onEdit: () => void;
 }) {
   return (
     <Box
       sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        gap: 1.5,
-        alignItems: 'flex-start',
         mb: 2,
+        pb: 2,
+        borderBottom: `1px solid ${colors.border}`,
       }}
     >
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant='subtitle1' fontWeight={700} sx={{ mb: 0.5 }}>
-          {title}
-        </Typography>
-        <Box sx={{ fontSize: '0.925rem', lineHeight: 1.6, color: colors.mediumGray }}>{value}</Box>
-      </Box>
-      <IconButton
-        aria-label={`Edit ${title}`}
-        onClick={onEdit}
-        sx={{ width: 32, height: 32, color: colors.mediumGray, mt: -0.5, mr: -0.5 }}
-      >
-        <EditOutlined sx={{ fontSize: 18 }} />
-      </IconButton>
+      <Typography variant='subtitle1' fontWeight={700} sx={{ mb: 0.5 }}>
+        {title}
+      </Typography>
+      <Box sx={{ fontSize: '0.925rem', lineHeight: 1.6, color: colors.mediumGray }}>{value}</Box>
     </Box>
   );
 }

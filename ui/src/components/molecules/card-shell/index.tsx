@@ -15,6 +15,8 @@ export interface CardShellProps {
   maxWidth?: Record<string, number>;
   heroContent?: ReactNode;
   cardOverlap?: { xs: number; md: number };
+  backgroundFixed?: boolean;
+  bottomInset?: number;
 }
 
 export function CardShell({
@@ -24,15 +26,19 @@ export function CardShell({
   maxWidth = cardShellMaxWidth,
   heroContent,
   cardOverlap = { xs: -2, md: -3 },
+  backgroundFixed = false,
+  bottomInset = 0,
 }: CardShellProps) {
   return (
     <Box
       sx={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         display: 'flex',
         flexDirection: 'column',
         bgcolor: colors.paleBlue,
         backgroundImage: heroPattern,
+        ...(backgroundFixed ? { backgroundAttachment: 'fixed' } : {}),
+        ...(bottomInset ? { mb: `-${bottomInset}px` } : {}),
       }}
     >
       <Box
