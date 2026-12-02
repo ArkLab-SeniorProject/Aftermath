@@ -69,10 +69,7 @@ export default function ProfileSituationPage() {
       let resolvedStateFips = stateFips;
       let resolvedCountyFips = countyFips;
       if (!resolvedStateFips || !resolvedCountyFips) {
-        const { data } = await apolloClient.query<
-          GeocodeZipQuery,
-          GeocodeZipQueryVariables
-        >({
+        const { data } = await apolloClient.query<GeocodeZipQuery, GeocodeZipQueryVariables>({
           query: GeocodeZipDocument,
           variables: { zip: zipForQuery },
           fetchPolicy: 'network-only',
@@ -179,11 +176,7 @@ export default function ProfileSituationPage() {
             title='Where are you located?'
             value={
               situation.location
-                ? [
-                    situation.location.city,
-                    situation.location.stateCode,
-                    situation.location.zip,
-                  ]
+                ? [situation.location.city, situation.location.stateCode, situation.location.zip]
                     .filter(Boolean)
                     .join(', ') || 'Not provided'
                 : 'Not provided'
@@ -204,9 +197,7 @@ export default function ProfileSituationPage() {
                     ? `${disasterSummary.name}${disasterSummary.date ? ` — ${disasterSummary.date}` : ''} (${disasterSummary.femaCode})`
                     : disasterLoading
                       ? 'Loading disaster details…'
-                    : (
-                        `Disaster details unavailable (${situation.disaster})`
-                      )
+                      : `Disaster details unavailable (${situation.disaster})`
             }
           />
           <SectionCard

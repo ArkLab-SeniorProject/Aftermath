@@ -196,7 +196,9 @@ export default function EditSituationPage() {
     const countyFips = answers.location?.countyFips;
     if (!stateFips || !countyFips) {
       setDisasters([]);
-      setDisasterError('Disasters could not be matched to this ZIP code. You can choose “I don’t see my event.”');
+      setDisasterError(
+        'Disasters could not be matched to this ZIP code. You can choose “I don’t see my event.”'
+      );
       return;
     }
 
@@ -228,8 +230,9 @@ export default function EditSituationPage() {
   function updateHelpTypes(value: string) {
     setAnswers((current) => {
       const helpTypes = toggle(current.helpTypes, value);
-      const activeDetails = DETAIL_GROUPS.filter(({ category }) => helpTypes.includes(category))
-        .flatMap(({ options, extraOptions = [] }) => [...options, ...extraOptions]);
+      const activeDetails = DETAIL_GROUPS.filter(({ category }) =>
+        helpTypes.includes(category)
+      ).flatMap(({ options, extraOptions = [] }) => [...options, ...extraOptions]);
       return {
         ...current,
         helpTypes,
@@ -248,7 +251,10 @@ export default function EditSituationPage() {
           ? current.insurance.includes(value)
             ? []
             : [value]
-          : toggle(current.insurance.filter((item) => item !== 'ins_none' && item !== 'ins_unsure'), value),
+          : toggle(
+              current.insurance.filter((item) => item !== 'ins_none' && item !== 'ins_unsure'),
+              value
+            ),
     }));
   }
 
@@ -670,10 +676,7 @@ export default function EditSituationPage() {
           )}
 
           {step === 6 && (
-            <QuestionBlock
-              title="Who's in your home?"
-              hint='Select all that apply.'
-            >
+            <QuestionBlock title="Who's in your home?" hint='Select all that apply.'>
               <FormGroup>
                 {householdOptions.map((option) => (
                   <FormControlLabel
@@ -698,12 +701,7 @@ export default function EditSituationPage() {
           )}
 
           <Box sx={{ display: 'flex', gap: 1.5, mt: 3 }}>
-            <Button
-              variant='outlined'
-              fullWidth
-              disabled={saving}
-              onClick={handleBack}
-            >
+            <Button variant='outlined' fullWidth disabled={saving} onClick={handleBack}>
               {step === 0 ? 'Cancel' : 'Back'}
             </Button>
             <Button

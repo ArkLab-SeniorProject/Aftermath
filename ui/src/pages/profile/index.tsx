@@ -83,172 +83,168 @@ export default function ProfilePage() {
       </Box>
 
       <Box sx={{ flex: 1, width: '100%', bgcolor: 'background.paper' }}>
-      <Box
-        sx={{
-          maxWidth: CONTENT_MAX_WIDTH,
-          mx: 'auto',
-          width: '100%',
-          px: 3,
-          pt: 3,
-          pb: 10,
-        }}
-      >
-        {user ? (
-          <>
-            <ProfileNavigationCard
-              title='Account details'
-              description='Name, email, and password'
-              onClick={() => navigate('/profile/account')}
-            />
+        <Box
+          sx={{
+            maxWidth: CONTENT_MAX_WIDTH,
+            mx: 'auto',
+            width: '100%',
+            px: 3,
+            pt: 3,
+            pb: 10,
+          }}
+        >
+          {user ? (
+            <>
+              <ProfileNavigationCard
+                title='Account details'
+                description='Name, email, and password'
+                onClick={() => navigate('/profile/account')}
+              />
+              <ProfileNavigationCard
+                title='My situation'
+                description='Questionnaire answers'
+                onClick={() => navigate('/profile/situation')}
+              />
+            </>
+          ) : (
+            <Paper
+              sx={{
+                p: 3,
+                mb: 1,
+                color: colors.white,
+                bgcolor: colors.teal,
+                borderRadius: radii.card,
+              }}
+            >
+              <Typography variant='h6' fontWeight={700} gutterBottom>
+                Save your progress
+              </Typography>
+              <Typography variant='body2' sx={{ mb: 1.5, color: 'rgba(255,255,255,0.82)' }}>
+                Create a free account to keep your questionnaire answers, guides, and progress, and
+                pick up where you left off on any device.
+              </Typography>
+              <Button
+                fullWidth
+                onClick={() => navigate('/create-account')}
+                sx={{
+                  py: 1.25,
+                  borderRadius: radii.pill,
+                  bgcolor: colors.white,
+                  color: colors.black,
+                  '&:hover': { bgcolor: colors.paleBlue },
+                }}
+              >
+                Create an account
+              </Button>
+              <Typography
+                variant='body2'
+                sx={{ mt: 1.5, textAlign: 'center', color: 'rgba(255,255,255,0.9)' }}
+              >
+                Already have an account?{' '}
+                <Button
+                  variant='text'
+                  onClick={() => navigate('/login')}
+                  sx={{
+                    minWidth: 0,
+                    p: 0,
+                    color: 'inherit',
+                    textDecoration: 'underline',
+                    verticalAlign: 'baseline',
+                  }}
+                >
+                  Log in
+                </Button>
+              </Typography>
+            </Paper>
+          )}
+          {!user && (
             <ProfileNavigationCard
               title='My situation'
               description='Questionnaire answers'
               onClick={() => navigate('/profile/situation')}
             />
-          </>
-        ) : (
-          <Paper
-            sx={{
-              p: 3,
-              mb: 1,
-              color: colors.white,
-              bgcolor: colors.teal,
-              borderRadius: radii.card,
-            }}
-          >
+          )}
+
+          <Box sx={{ mt: 2 }}>
             <Typography variant='h6' fontWeight={700} gutterBottom>
-              Save your progress
+              Support for you
             </Typography>
-            <Typography variant='body2' sx={{ mb: 1.5, color: 'rgba(255,255,255,0.82)' }}>
-              Create a free account to keep your questionnaire answers, guides, and progress, and
-              pick up where you left off on any device.
+            <Typography variant='subtitle1' fontWeight={500}>
+              Counseling and crisis lines:
             </Typography>
-            <Button
-              fullWidth
-              onClick={() => navigate('/create-account')}
-              sx={{
-                py: 1.25,
-                borderRadius: radii.pill,
-                bgcolor: colors.white,
-                color: colors.black,
-                '&:hover': { bgcolor: colors.paleBlue },
-              }}
-            >
-              Create an account
-            </Button>
-            <Typography
-              variant='body2'
-              sx={{ mt: 1.5, textAlign: 'center', color: 'rgba(255,255,255,0.9)' }}
-            >
-              Already have an account?{' '}
+            <ContactList />
+            <Typography variant='subtitle1' fontWeight={500}>
+              Local groups and help near you:
+            </Typography>
+            <ContactList />
+          </Box>
+
+          <Box sx={{ mt: 2 }}>
+            <Typography variant='h5' fontWeight={700} color='primary.main' gutterBottom>
+              About Aftermath
+            </Typography>
+            <AboutLink
+              label='How we verify our information'
+              path='/about/verify'
+              navigate={navigate}
+            />
+            <AboutLink label='Frequent asked questions' path='/about/faqs' navigate={navigate} />
+            <AboutLink
+              label='Terms, privacy policy, and data use'
+              path='/about/terms'
+              navigate={navigate}
+            />
+            <AboutLink label='Account deletion' path='/about/delete-account' navigate={navigate} />
+          </Box>
+
+          {user && (
+            <>
               <Button
-                variant='text'
-                onClick={() => navigate('/login')}
+                fullWidth
+                onClick={() => setLogoutDialogOpen(true)}
+                sx={{ mt: 3, backgroundColor: colors.teal, py: 1.25 }}
+              >
+                Logout
+              </Button>
+
+              <Dialog
+                open={logoutDialogOpen}
+                onClose={() => setLogoutDialogOpen(false)}
+                disableEscapeKeyDown
+                size='min(360px, calc(100vw - 32px))'
                 sx={{
-                  minWidth: 0,
-                  p: 0,
-                  color: 'inherit',
-                  textDecoration: 'underline',
-                  verticalAlign: 'baseline',
+                  p: 2,
+                  border: `4px solid ${colors.teal}`,
+                  borderRadius: radii.control,
+                  boxShadow: 'none',
                 }}
               >
-                Log in
-              </Button>
-            </Typography>
-          </Paper>
-        )}
-        {!user && (
-          <ProfileNavigationCard
-            title='My situation'
-            description='Questionnaire answers'
-            onClick={() => navigate('/profile/situation')}
-          />
-        )}
-
-        <Box sx={{ mt: 2 }}>
-          <Typography variant='h6' fontWeight={700} gutterBottom>
-            Support for you
-          </Typography>
-          <Typography variant='subtitle1' fontWeight={500}>
-            Counseling and crisis lines:
-          </Typography>
-          <ContactList />
-          <Typography variant='subtitle1' fontWeight={500}>
-            Local groups and help near you:
-          </Typography>
-          <ContactList />
+                <DialogTitle sx={{ fontSize: '1rem', fontWeight: 500, mb: 1 }}>
+                  Are you logging out?
+                </DialogTitle>
+                <DialogContent>
+                  <DialogContentText>
+                    You can log back in at any time, we will save your progress.
+                  </DialogContentText>
+                </DialogContent>
+                <DialogActions sx={{ gap: 1 }}>
+                  <Button variant='outlined' fullWidth onClick={() => setLogoutDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    fullWidth
+                    onClick={() => {
+                      logout();
+                      navigate('/', { replace: true });
+                    }}
+                  >
+                    Logout
+                  </Button>
+                </DialogActions>
+              </Dialog>
+            </>
+          )}
         </Box>
-
-        <Box sx={{ mt: 2 }}>
-          <Typography variant='h5' fontWeight={700} color='primary.main' gutterBottom>
-            About Aftermath
-          </Typography>
-          <AboutLink
-            label='How we verify our information'
-            path='/about/verify'
-            navigate={navigate}
-          />
-          <AboutLink label='Frequent asked questions' path='/about/faqs' navigate={navigate} />
-          <AboutLink
-            label='Terms, privacy policy, and data use'
-            path='/about/terms'
-            navigate={navigate}
-          />
-          <AboutLink
-            label='Account deletion'
-            path='/about/delete-account'
-            navigate={navigate}
-          />
-        </Box>
-
-        {user && (
-          <>
-            <Button
-              fullWidth
-              onClick={() => setLogoutDialogOpen(true)}
-              sx={{ mt: 3, backgroundColor: colors.teal, py: 1.25 }}
-            >
-              Logout
-            </Button>
-
-            <Dialog
-              open={logoutDialogOpen}
-              onClose={() => setLogoutDialogOpen(false)}
-              disableEscapeKeyDown
-              size='min(360px, calc(100vw - 32px))'
-              sx={{
-                p: 2,
-                border: `4px solid ${colors.teal}`,
-                borderRadius: radii.control,
-                boxShadow: 'none',
-              }}
-            >
-              <DialogTitle sx={{ fontSize: '1rem', fontWeight: 500, mb: 1 }}>
-                Are you logging out?
-              </DialogTitle>
-              <DialogContent>
-                <DialogContentText>
-                  You can log back in at any time, we will save your progress.
-                </DialogContentText>
-              </DialogContent>
-              <DialogActions sx={{ gap: 1 }}>
-                <Button variant='outlined' fullWidth onClick={() => setLogoutDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  fullWidth
-                  onClick={() => {
-                    logout();
-                    navigate('/', { replace: true });
-                  }}
-                >
-                  Logout
-                </Button>
-              </DialogActions>
-            </Dialog>
-          </>
-        )}
-      </Box>
       </Box>
     </Box>
   );
