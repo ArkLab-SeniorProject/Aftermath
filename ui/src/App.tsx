@@ -40,7 +40,7 @@ export default function App() {
           <Route path='profile' element={<Profile />} />
           <Route path='profile/account' element={<AccountDetails />} />
           <Route path='profile/situation' element={<ProfileSituation />} />
-          <Route path='profile/situation/edit/:question' element={<EditSituation />} />
+          <Route path='profile/situation/edit/:question?' element={<EditSituation />} />
           <Route path='about' element={<About />} />
           <Route path='about/:topic' element={<About />} />
           <Route path='style-guide' element={<StyleGuide />} />

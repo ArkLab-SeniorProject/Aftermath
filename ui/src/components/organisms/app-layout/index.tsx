@@ -25,7 +25,7 @@ export function AppLayout({ showNav, children }: AppLayoutProps) {
   }, [location.pathname]);
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
       <Box
         component='main'
         sx={{

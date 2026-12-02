@@ -1,5 +1,5 @@
-import { type FormEvent, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
 import {
   Alert,
@@ -14,11 +14,17 @@ import {
   TextField,
   Typography,
 } from '../../components/base-web';
+import { QuestionBlock, StepDots } from '../../components/molecules/quiz';
+import type { RecoveryQuizAnswers } from '../recovery/quiz';
+import { situationToQuizAnswers } from '../../lib/situation-utils';
 import {
   CreateSituationDocument,
+  type CreateSituationInput,
   type CreateSituationMutation,
   type CreateSituationMutationVariables,
-  type DisasterOption,
+  GeocodeZipDocument,
+  type GeocodeZipQuery,
+  type GeocodeZipQueryVariables,
   GetDisastersForLocationDocument,
   type GetDisastersForLocationQuery,
   type GetDisastersForLocationQueryVariables,
@@ -27,7 +33,7 @@ import {
   type UpdateSituationMutationVariables,
 } from '../../generated';
 import { apolloClient } from '../../lib/apollo-client';
-import { quizAnswersToInput, situationToQuizAnswers } from '../../lib/situation-utils';
+import { ProfilePageShell } from '../../components/profile';
 import {
   helpDetailOptions,
   helpTypeOptions,
@@ -37,161 +43,292 @@ import {
   timelineOptions,
   useSituationRecord,
 } from './data';
-import { ProfileNotice, ProfilePageShell, SignInToEdit } from '../../components/profile';
 
-type QuestionKey = 'timeline' | 'disaster' | 'help' | 'home' | 'household';
-
-const questionTitles: Record<QuestionKey, string> = {
-  timeline: 'When did the disaster happen?',
-  disaster: 'Which disaster affected you most?',
-  help: 'What do you need help with?',
-  home: 'Tell us about your home',
-  household: 'Who is in your household?',
+type DetailGroup = {
+  category: string;
+  title: string;
+  selection: 'single' | 'multiple';
+  options: string[];
+  extraOptions?: string[];
 };
 
-const disasterOptions = (options: DisasterOption[]) =>
-  options.map((option) => {
-    const date = option.incidentBeginDate ? new Date(option.incidentBeginDate) : null;
-    const dateLabel =
-      date && !Number.isNaN(date.getTime())
-        ? ` — ${date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`
-        : '';
-    const title = option.title
-      .toLowerCase()
-      .replace(/\b([a-z])/g, (letter) => letter.toUpperCase());
-    return { value: option.id, label: `${title}${dateLabel}` };
-  });
+const DETAIL_GROUPS: DetailGroup[] = [
+  {
+    category: 'home_repair',
+    title: 'What happened to your home?',
+    selection: 'single',
+    options: ['needs_repairs', 'uninhabitable', 'destroyed', 'debris'],
+  },
+  {
+    category: 'temporary_housing',
+    title: 'Where are you staying right now?',
+    selection: 'single',
+    options: ['displaced', 'hotel_motel', 'shelter', 'vehicle', 'nowhere_to_stay'],
+    extraOptions: ['moving'],
+  },
+  {
+    category: 'belongings_vehicles',
+    title: 'What was damaged or lost?',
+    selection: 'multiple',
+    options: ['belongings', 'work_tools', 'car', 'documents'],
+  },
+  {
+    category: 'money_work',
+    title: "What's going on with your work or money?",
+    selection: 'multiple',
+    options: ['lost_work', 'self_employed', 'bills', 'food_now'],
+  },
+  {
+    category: 'utilities',
+    title: "What's out at your home right now?",
+    selection: 'multiple',
+    options: ['no_power', 'no_water', 'no_heat', 'generator'],
+  },
+  {
+    category: 'health_support',
+    title: 'Which of these apply to you?',
+    selection: 'multiple',
+    options: ['medical', 'funeral', 'meds', 'talk'],
+  },
+];
+
+const INSURANCE_CHOICES = [
+  ...insuranceOptions,
+  { value: 'ins_none', label: 'None of these' },
+  { value: 'ins_unsure', label: "I'm not sure" },
+];
+
+const STEP_COUNT = 7;
+type AnswerState = {
+  zipCode: string;
+  location: NonNullable<RecoveryQuizAnswers['location']> | null;
+  timeline: string;
+  disaster: string;
+  helpTypes: string[];
+  helpDetails: string[];
+  insurance: string[];
+  homeStatus: string;
+  primaryResidence: boolean;
+  household: string[];
+};
+
+const EMPTY_ANSWERS: AnswerState = {
+  zipCode: '',
+  location: null,
+  timeline: '',
+  disaster: '',
+  helpTypes: [],
+  helpDetails: [],
+  insurance: [],
+  homeStatus: '',
+  primaryResidence: true,
+  household: [],
+};
+
+function optionLabel(value: string) {
+  return helpDetailOptions.find(([option]) => option === value)?.[1] ?? value;
+}
 
 function toggle(values: string[], value: string) {
   return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
 }
 
+function quizLocationFromResult(
+  result: NonNullable<GeocodeZipQuery['geocodeZip']>
+): NonNullable<RecoveryQuizAnswers['location']> {
+  return {
+    zip: result.zip,
+    city: result.city,
+    stateCode: result.stateCode,
+    stateFips: result.stateFips,
+    countyFips: result.countyFips,
+    countyName: result.countyName,
+    latitude: result.latitude,
+    longitude: result.longitude,
+    precision: result.precision,
+  };
+}
+
 export default function EditSituationPage() {
-  const { question } = useParams<{ question: string }>();
-  const navigate = useNavigate();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { situation, loading, error: loadError, refresh } = useSituationRecord();
-  const [timeline, setTimeline] = useState('');
-  const [disaster, setDisaster] = useState('');
-  const [helpTypes, setHelpTypes] = useState<string[]>([]);
-  const [helpDetails, setHelpDetails] = useState<string[]>([]);
-  const [insurance, setInsurance] = useState<string[]>([]);
-  const [homeStatus, setHomeStatus] = useState('');
-  const [primaryResidence, setPrimaryResidence] = useState('true');
-  const [household, setHousehold] = useState<string[]>([]);
-  const [events, setEvents] = useState<DisasterOption[]>([]);
-  const [eventsError, setEventsError] = useState('');
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<AnswerState>(EMPTY_ANSWERS);
+  const [disasters, setDisasters] = useState<
+    NonNullable<GetDisastersForLocationQuery['getDisastersForLocation']>
+  >([]);
+  const [disasterError, setDisasterError] = useState('');
+  const [zipError, setZipError] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const [saved, setSaved] = useState(false);
-
-  const key = question as QuestionKey;
-  const validQuestion = Object.hasOwn(questionTitles, key);
-  const questionDescription =
-    key === 'timeline'
-      ? 'A rough estimate is fine. Some deadlines depend on the date.'
-      : 'Update this answer below. Your other situation answers will stay the same.';
-  const stateFips = situation?.location?.stateFips;
-  const countyFips = situation?.location?.countyFips;
 
   useEffect(() => {
-    if (!situation) return;
-    setTimeline(situation.timeline ?? '');
-    setDisaster(situation.disaster ?? '');
-    setHelpTypes(situation.helpTypes ?? []);
-    setHelpDetails(situation.helpDetails ?? []);
-    setInsurance(situation.insurance ?? []);
-    setHomeStatus(situation.homeStatus ?? '');
-    setPrimaryResidence(
-      situation.primaryResidence === null ? '' : String(situation.primaryResidence)
-    );
-    setHousehold(situation.household ?? []);
-  }, [situation]);
+    if (loading || !situation) return;
+    const restored = situationToQuizAnswers(situation);
+    setAnswers({
+      zipCode: restored.zipCode,
+      location: restored.location,
+      timeline: restored.timeline,
+      disaster: restored.disaster,
+      helpTypes: restored.helpTypes,
+      helpDetails: restored.helpDetails,
+      insurance: restored.insurance,
+      homeStatus: restored.homeStatus,
+      primaryResidence: restored.primaryResidence,
+      household: restored.household,
+    });
+  }, [loading, situation]);
+
+  const canContinue = [
+    /^\d{5}$/.test(answers.zipCode),
+    !!answers.timeline,
+    !!answers.disaster,
+    answers.helpTypes.length > 0,
+    true,
+    !!answers.homeStatus,
+    answers.household.length > 0,
+  ][step];
 
   useEffect(() => {
-    if (!stateFips || !countyFips) return;
+    if (step !== 2) return;
+    const stateFips = answers.location?.stateFips;
+    const countyFips = answers.location?.countyFips;
+    if (!stateFips || !countyFips) {
+      setDisasters([]);
+      setDisasterError('Disasters could not be matched to this ZIP code. You can choose “I don’t see my event.”');
+      return;
+    }
+
     let cancelled = false;
-    setEvents([]);
-    setEventsError('');
+    setDisasterError('');
     apolloClient
       .query<GetDisastersForLocationQuery, GetDisastersForLocationQueryVariables>({
         query: GetDisastersForLocationDocument,
-        variables: {
-          stateFips,
-          countyFips,
-          timeline: timeline || undefined,
-        },
+        variables: { stateFips, countyFips, timeline: answers.timeline },
         fetchPolicy: 'network-only',
       })
       .then(({ data }) => {
-        if (!cancelled) setEvents(data?.getDisastersForLocation ?? []);
+        if (!cancelled) setDisasters(data?.getDisastersForLocation ?? []);
       })
-      .catch((queryError: unknown) => {
+      .catch((error: unknown) => {
         if (!cancelled) {
-          setEventsError(
-            queryError instanceof Error ? queryError.message : 'Unable to load declared disasters.'
+          setDisasters([]);
+          setDisasterError(
+            error instanceof Error ? error.message : 'Unable to load declared disasters.'
           );
         }
       });
+
     return () => {
       cancelled = true;
     };
-  }, [countyFips, stateFips, timeline]);
+  }, [answers.location?.countyFips, answers.location?.stateFips, answers.timeline, step]);
 
-  if (!validQuestion) {
-    return (
-      <ProfilePageShell
-        title='Edit your situation'
-        backTo='/profile/situation'
-        backLabel='Back to my situation'
-      >
-        <ProfileNotice>That situation question could not be found.</ProfileNotice>
-      </ProfilePageShell>
-    );
+  function updateHelpTypes(value: string) {
+    setAnswers((current) => {
+      const helpTypes = toggle(current.helpTypes, value);
+      const activeDetails = DETAIL_GROUPS.filter(({ category }) => helpTypes.includes(category))
+        .flatMap(({ options, extraOptions = [] }) => [...options, ...extraOptions]);
+      return {
+        ...current,
+        helpTypes,
+        helpDetails: helpTypes.includes('unsure')
+          ? []
+          : current.helpDetails.filter((detail) => activeDetails.includes(detail)),
+      };
+    });
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSaveError('');
-    setSaved(false);
-    if (!situation || !user) return;
+  function updateInsurance(value: string) {
+    setAnswers((current) => ({
+      ...current,
+      insurance:
+        value === 'ins_none' || value === 'ins_unsure'
+          ? current.insurance.includes(value)
+            ? []
+            : [value]
+          : toggle(current.insurance.filter((item) => item !== 'ins_none' && item !== 'ins_unsure'), value),
+    }));
+  }
 
-    const input =
-      key === 'timeline'
-        ? { timeline }
-        : key === 'disaster'
-          ? { disaster }
-          : key === 'help'
-            ? { helpTypes, helpDetails, insurance }
-            : key === 'home'
-              ? {
-                  homeStatus,
-                  ...(primaryResidence === ''
-                    ? {}
-                    : { primaryResidence: primaryResidence === 'true' }),
-                }
-              : { household };
+  async function resolveZip(): Promise<boolean> {
+    setZipError('');
+    if (!/^\d{5}$/.test(answers.zipCode)) {
+      setZipError('Enter a valid 5-digit ZIP code.');
+      return false;
+    }
+    if (
+      answers.location?.zip === answers.zipCode &&
+      answers.location.stateFips &&
+      answers.location.countyFips
+    ) {
+      return true;
+    }
 
-    setSaving(true);
     try {
-      if (situation.id === 'local') {
-        const answers = situationToQuizAnswers(situation);
-        const updatedAnswers = {
+      const { data } = await apolloClient.query<GeocodeZipQuery, GeocodeZipQueryVariables>({
+        query: GeocodeZipDocument,
+        variables: { zip: answers.zipCode },
+        fetchPolicy: 'network-only',
+      });
+      const location = data?.geocodeZip;
+      if (!location) {
+        setZipError('We could not verify that ZIP code. Check it and try again.');
+        return false;
+      }
+
+      setAnswers((current) => ({
+        ...current,
+        location: quizLocationFromResult(location),
+      }));
+      return true;
+    } catch (error) {
+      setZipError(error instanceof Error ? error.message : 'Unable to verify that ZIP code.');
+      return false;
+    }
+  }
+
+  async function saveAnswers() {
+    if (loadError) return;
+    setSaving(true);
+    setSaveError('');
+
+    try {
+      if (!user) {
+        const storedAnswers: RecoveryQuizAnswers = {
           ...answers,
-          ...(key === 'timeline' ? { timeline } : {}),
-          ...(key === 'disaster' ? { disaster } : {}),
-          ...(key === 'help' ? { helpTypes, helpDetails, insurance } : {}),
-          ...(key === 'home' ? { homeStatus, primaryResidence: primaryResidence === 'true' } : {}),
-          ...(key === 'household' ? { household } : {}),
+          name: readGuestName(),
         };
+        localStorage.setItem('recovery_quiz_answers', JSON.stringify(storedAnswers));
+        await refresh();
+        navigate('/profile/situation', { replace: true });
+        return;
+      }
+
+      const input: CreateSituationInput = {
+        location: answers.location
+          ? { ...answers.location, countryCode: 'US' }
+          : { zip: answers.zipCode },
+        timeline: answers.timeline,
+        disaster: answers.disaster || null,
+        helpTypes: answers.helpTypes.filter((value) => value !== 'unsure'),
+        helpDetails: answers.helpDetails,
+        insurance: answers.insurance,
+        homeStatus: answers.homeStatus,
+        primaryResidence: answers.primaryResidence,
+        household: answers.household,
+      };
+
+      if (!situation || situation.id === 'local') {
         const { data } = await apolloClient.mutate<
           CreateSituationMutation,
           CreateSituationMutationVariables
         >({
           mutation: CreateSituationDocument,
-          variables: { input: quizAnswersToInput(updatedAnswers) },
+          variables: { input },
         });
-        if (!data?.createSituation) throw new Error('The server did not confirm your answer.');
+        if (!data?.createSituation) throw new Error('The server did not confirm your answers.');
       } else {
         const { data } = await apolloClient.mutate<
           UpdateSituationMutation,
@@ -200,63 +337,110 @@ export default function EditSituationPage() {
           mutation: UpdateSituationDocument,
           variables: { id: situation.id, input },
         });
-        if (!data?.updateSituation) throw new Error('The server did not confirm your answer.');
+        if (!data?.updateSituation) throw new Error('The server did not confirm your answers.');
       }
-      setSaved(true);
-      refresh();
-      window.setTimeout(() => navigate('/profile/situation'), 500);
-    } catch (saveErrorValue) {
+
+      await refresh();
+      navigate('/profile/situation', { replace: true });
+    } catch (error) {
       setSaveError(
-        saveErrorValue instanceof Error
-          ? saveErrorValue.message
-          : 'Unable to save this answer. Please try again.'
+        error instanceof Error ? error.message : 'Unable to save your answers. Please try again.'
       );
     } finally {
       setSaving(false);
     }
   }
 
+  async function handleContinue() {
+    setZipError('');
+    if (step === 0 && !(await resolveZip())) return;
+    if (step === STEP_COUNT - 1) {
+      await saveAnswers();
+      return;
+    }
+    setStep((current) => current + 1);
+  }
+
+  function handleBack() {
+    if (step === 0) {
+      navigate('/profile/situation');
+      return;
+    }
+    setStep((current) => current - 1);
+  }
+
   return (
     <ProfilePageShell
-      title={questionTitles[key]}
-      description={questionDescription}
-      variant='question'
+      title='Edit your situation'
       backTo='/profile/situation'
-      backLabel='Back to my situation'
+      backLabel={step === 0 ? 'Back to my situation' : 'Back to previous question'}
+      onBack={handleBack}
     >
-      {!user ? (
-        <SignInToEdit />
-      ) : loading ? (
+      {loading ? (
         <Box sx={{ py: 4, display: 'flex', justifyContent: 'center' }}>
-          <CircularProgress size={32} aria-label='Loading your answer' />
+          <CircularProgress size={32} aria-label='Loading your situation' />
         </Box>
+      ) : loadError ? (
+        <Alert severity='error' sx={{ mb: 2 }}>
+          We couldn’t load your saved situation. {loadError}
+        </Alert>
       ) : (
-        <Box sx={{ mt: 2 }}>
-          {loadError && <ProfileNotice>{loadError}</ProfileNotice>}
+        <Box sx={{ mt: 1 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+            <StepDots current={step} total={STEP_COUNT} />
+          </Box>
+          <Typography variant='body2' color='text.secondary' sx={{ mb: 2, textAlign: 'center' }}>
+            Question {step + 1} of {STEP_COUNT}
+          </Typography>
+
           {saveError && (
             <Alert severity='error' sx={{ mb: 2 }}>
-              Unable to save your answer. {saveError}
+              Unable to save your answers. {saveError}
             </Alert>
           )}
-          {saved && (
-            <Alert severity='success' sx={{ mb: 2 }}>
-              Your answer has been saved.
-            </Alert>
+
+          {step === 0 && (
+            <QuestionBlock
+              title='Where are you located?'
+              hint='We use your ZIP code to find disasters and help near you.'
+            >
+              <TextField
+                label='ZIP code'
+                placeholder='Ex. 90001'
+                value={answers.zipCode}
+                onChange={(event) => {
+                  const zipCode = event.target.value.replace(/\D/g, '').slice(0, 5);
+                  setAnswers((current) => ({
+                    ...current,
+                    zipCode,
+                    location: null,
+                    disaster: '',
+                  }));
+                }}
+                inputProps={{ inputMode: 'numeric', maxLength: 5 }}
+                autoComplete='postal-code'
+                error={!!zipError}
+                helperText={zipError || ' '}
+                fullWidth
+                autoFocus
+              />
+            </QuestionBlock>
           )}
-          <Box
-            component='form'
-            onSubmit={handleSubmit}
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              minHeight: 'calc(100dvh - 250px)',
-            }}
-          >
-            {key === 'timeline' && (
+
+          {step === 1 && (
+            <QuestionBlock
+              title='When did the disaster happen?'
+              hint='A rough estimate is fine. Some deadlines depend on the date.'
+            >
               <RadioGroup
-                value={timeline}
-                onChange={(event) => setTimeline(event.currentTarget.value)}
-                aria-label={questionTitles.timeline}
+                value={answers.timeline}
+                onChange={(event) =>
+                  setAnswers((current) => ({
+                    ...current,
+                    timeline: event.target.value,
+                    disaster: '',
+                  }))
+                }
               >
                 {timelineOptions.map((option) => (
                   <FormControlLabel
@@ -268,160 +452,69 @@ export default function EditSituationPage() {
                   />
                 ))}
               </RadioGroup>
-            )}
+            </QuestionBlock>
+          )}
 
-            {key === 'disaster' && (
-              <>
-                {eventsError && (
-                  <Alert severity='warning' sx={{ mb: 2 }}>
-                    Declared disasters could not be loaded. {eventsError}
-                  </Alert>
-                )}
-                {situation?.location?.stateFips && situation.location.countyFips ? (
-                  <RadioGroup
-                    value={disaster}
-                    onChange={(event) => setDisaster(event.currentTarget.value)}
-                    aria-label={questionTitles.disaster}
-                  >
-                    {disasterOptions(events).map((option) => (
-                      <FormControlLabel
-                        key={option.value}
-                        value={option.value}
-                        control={<Radio />}
-                        label={option.label}
-                        sx={{ mb: 1 }}
-                      />
-                    ))}
+          {step === 2 && (
+            <QuestionBlock
+              title='Which disaster affected you most?'
+              hint='Choose a declared disaster in your area or select “I don’t see my event.”'
+            >
+              {disasterError && (
+                <Alert severity='warning' sx={{ mb: 2 }}>
+                  {disasterError}
+                </Alert>
+              )}
+              <RadioGroup
+                value={answers.disaster}
+                onChange={(event) =>
+                  setAnswers((current) => ({ ...current, disaster: event.target.value }))
+                }
+              >
+                {disasters.map((disaster) => {
+                  const date = disaster.incidentBeginDate
+                    ? new Date(disaster.incidentBeginDate)
+                    : null;
+                  const dateLabel =
+                    date && !Number.isNaN(date.getTime())
+                      ? ` — ${date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`
+                      : '';
+                  const title = disaster.title
+                    .toLowerCase()
+                    .replace(/\b([a-z])/g, (letter) => letter.toUpperCase());
+                  return (
                     <FormControlLabel
-                      value='not_listed'
+                      key={disaster.id}
+                      value={disaster.id}
                       control={<Radio />}
-                      label="I don't see my event"
-                      sx={{ mb: 1 }}
-                    />
-                    {disaster &&
-                      disaster !== 'not_listed' &&
-                      !events.some(({ id }) => id === disaster) && (
-                        <FormControlLabel
-                          value={disaster}
-                          control={<Radio />}
-                          label={`Previously selected event (${disaster})`}
-                          sx={{ mb: 1 }}
-                        />
-                      )}
-                  </RadioGroup>
-                ) : (
-                  <TextField
-                    label='Disaster declaration or event'
-                    value={disaster}
-                    onChange={(event) => setDisaster(event.currentTarget.value)}
-                    fullWidth
-                  />
-                )}
-              </>
-            )}
-
-            {key === 'help' && (
-              <>
-                <Typography variant='subtitle1' fontWeight={700} gutterBottom>
-                  What kind of help do you need?
-                </Typography>
-                <FormGroup sx={{ mb: 2 }}>
-                  {helpTypeOptions.map((option) => (
-                    <FormControlLabel
-                      key={option.value}
-                      control={
-                        <Checkbox
-                          checked={helpTypes.includes(option.value)}
-                          onChange={() => setHelpTypes((values) => toggle(values, option.value))}
-                        />
-                      }
-                      label={option.label}
+                      label={`${title}${dateLabel}`}
                       sx={{ mb: 0.5 }}
                     />
-                  ))}
-                </FormGroup>
-                <Typography variant='subtitle1' fontWeight={700} gutterBottom>
-                  What details apply?
-                </Typography>
-                <FormGroup sx={{ mb: 2 }}>
-                  {helpDetailOptions.map(([value, label]) => (
-                    <FormControlLabel
-                      key={value}
-                      control={
-                        <Checkbox
-                          checked={helpDetails.includes(value)}
-                          onChange={() => setHelpDetails((values) => toggle(values, value))}
-                        />
-                      }
-                      label={label}
-                      sx={{ mb: 0.5 }}
-                    />
-                  ))}
-                </FormGroup>
-                <Typography variant='subtitle1' fontWeight={700} gutterBottom>
-                  What insurance do you have?
-                </Typography>
-                <FormGroup>
-                  {insuranceOptions.map((option) => (
-                    <FormControlLabel
-                      key={option.value}
-                      control={
-                        <Checkbox
-                          checked={insurance.includes(option.value)}
-                          onChange={() => setInsurance((values) => toggle(values, option.value))}
-                        />
-                      }
-                      label={option.label}
-                      sx={{ mb: 0.5 }}
-                    />
-                  ))}
-                </FormGroup>
-              </>
-            )}
+                  );
+                })}
+                <FormControlLabel
+                  value='not_listed'
+                  control={<Radio />}
+                  label="I don't see my event"
+                  sx={{ mb: 0.5 }}
+                />
+              </RadioGroup>
+            </QuestionBlock>
+          )}
 
-            {key === 'home' && (
-              <>
-                <Typography variant='subtitle1' fontWeight={700} gutterBottom>
-                  What best describes your home?
-                </Typography>
-                <RadioGroup
-                  value={homeStatus}
-                  onChange={(event) => setHomeStatus(event.currentTarget.value)}
-                  aria-label='Home status'
-                >
-                  {homeOptions.map((option) => (
-                    <FormControlLabel
-                      key={option.value}
-                      value={option.value}
-                      control={<Radio />}
-                      label={option.label}
-                      sx={{ mb: 1 }}
-                    />
-                  ))}
-                </RadioGroup>
-                <Typography variant='subtitle1' fontWeight={700} gutterBottom sx={{ mt: 2 }}>
-                  Is this your primary residence?
-                </Typography>
-                <RadioGroup
-                  value={primaryResidence}
-                  onChange={(event) => setPrimaryResidence(event.currentTarget.value)}
-                  aria-label='Primary residence'
-                >
-                  <FormControlLabel value='true' control={<Radio />} label='Yes' sx={{ mb: 1 }} />
-                  <FormControlLabel value='false' control={<Radio />} label='No' sx={{ mb: 1 }} />
-                </RadioGroup>
-              </>
-            )}
-
-            {key === 'household' && (
+          {step === 3 && (
+            <QuestionBlock
+              title='What do you need help with?'
+              hint='Select everything that applies. Your choices determine the next question.'
+            >
               <FormGroup>
-                {householdOptions.map((option) => (
+                {helpTypeOptions.map((option) => (
                   <FormControlLabel
                     key={option.value}
                     control={
                       <Checkbox
-                        checked={household.includes(option.value)}
-                        onChange={() => setHousehold((values) => toggle(values, option.value))}
+                        checked={answers.helpTypes.includes(option.value)}
+                        onChange={() => updateHelpTypes(option.value)}
                       />
                     }
                     label={option.label}
@@ -429,19 +522,227 @@ export default function EditSituationPage() {
                   />
                 ))}
               </FormGroup>
-            )}
+            </QuestionBlock>
+          )}
 
-            <Button
-              type='submit'
-              fullWidth
-              disabled={saving || !situation}
-              sx={{ mt: 'auto', py: 1.25 }}
+          {step === 4 && (
+            <QuestionBlock
+              title='Tell us a bit more.'
+              hint='These follow-up questions depend on the help you selected.'
             >
-              {saving ? <CircularProgress size={20} aria-label='Saving your answer' /> : 'Save'}
+              {answers.helpTypes.includes('unsure') ? (
+                <Typography variant='body2' color='text.secondary'>
+                  We’ll start with general recovery guidance.
+                </Typography>
+              ) : (
+                DETAIL_GROUPS.filter(({ category }) => answers.helpTypes.includes(category)).map(
+                  (group) => (
+                    <Box key={group.category} sx={{ mb: 2 }}>
+                      <Typography variant='subtitle1' fontWeight={700} sx={{ mb: 0.5 }}>
+                        {group.title}
+                      </Typography>
+                      {group.selection === 'single' ? (
+                        <RadioGroup
+                          value={
+                            answers.helpDetails.find((value) => group.options.includes(value)) ?? ''
+                          }
+                          onChange={(event) =>
+                            setAnswers((current) => ({
+                              ...current,
+                              helpDetails: [
+                                ...current.helpDetails.filter(
+                                  (value) => !group.options.includes(value)
+                                ),
+                                event.target.value,
+                              ],
+                            }))
+                          }
+                        >
+                          {group.options.map((value) => (
+                            <FormControlLabel
+                              key={value}
+                              value={value}
+                              control={<Radio />}
+                              label={optionLabel(value)}
+                            />
+                          ))}
+                        </RadioGroup>
+                      ) : (
+                        group.options.map((value) => (
+                          <FormControlLabel
+                            key={value}
+                            control={
+                              <Checkbox
+                                checked={answers.helpDetails.includes(value)}
+                                onChange={() =>
+                                  setAnswers((current) => ({
+                                    ...current,
+                                    helpDetails: toggle(current.helpDetails, value),
+                                  }))
+                                }
+                              />
+                            }
+                            label={optionLabel(value)}
+                          />
+                        ))
+                      )}
+                      {group.extraOptions?.map((value) => (
+                        <FormControlLabel
+                          key={value}
+                          control={
+                            <Checkbox
+                              checked={answers.helpDetails.includes(value)}
+                              onChange={() =>
+                                setAnswers((current) => ({
+                                  ...current,
+                                  helpDetails: toggle(current.helpDetails, value),
+                                }))
+                              }
+                            />
+                          }
+                          label={optionLabel(value)}
+                        />
+                      ))}
+                    </Box>
+                  )
+                )
+              )}
+
+              <Box sx={{ mt: 3 }}>
+                <Typography variant='subtitle1' fontWeight={700} sx={{ mb: 0.5 }}>
+                  Do you have any of these?
+                </Typography>
+                <FormGroup>
+                  {INSURANCE_CHOICES.map((option) => (
+                    <FormControlLabel
+                      key={option.value}
+                      control={
+                        <Checkbox
+                          checked={answers.insurance.includes(option.value)}
+                          onChange={() => updateInsurance(option.value)}
+                        />
+                      }
+                      label={option.label}
+                    />
+                  ))}
+                </FormGroup>
+              </Box>
+            </QuestionBlock>
+          )}
+
+          {step === 5 && (
+            <QuestionBlock
+              title='Which best describes your home?'
+              hint='This helps us show the kinds of help that may apply to you.'
+            >
+              <RadioGroup
+                value={answers.homeStatus}
+                onChange={(event) =>
+                  setAnswers((current) => ({ ...current, homeStatus: event.target.value }))
+                }
+              >
+                {homeOptions.map((option) => (
+                  <FormControlLabel
+                    key={option.value}
+                    value={option.value}
+                    control={<Radio />}
+                    label={option.label}
+                    sx={{ mb: 1 }}
+                  />
+                ))}
+              </RadioGroup>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={answers.primaryResidence}
+                    onChange={(event) =>
+                      setAnswers((current) => ({
+                        ...current,
+                        primaryResidence: event.target.checked,
+                      }))
+                    }
+                  />
+                }
+                label='This is where I live most of the year'
+                sx={{ mt: 1 }}
+              />
+            </QuestionBlock>
+          )}
+
+          {step === 6 && (
+            <QuestionBlock
+              title="Who's in your home?"
+              hint='Select all that apply.'
+            >
+              <FormGroup>
+                {householdOptions.map((option) => (
+                  <FormControlLabel
+                    key={option.value}
+                    control={
+                      <Checkbox
+                        checked={answers.household.includes(option.value)}
+                        onChange={() =>
+                          setAnswers((current) => ({
+                            ...current,
+                            household: toggle(current.household, option.value),
+                          }))
+                        }
+                      />
+                    }
+                    label={option.label}
+                    sx={{ mb: 0.5 }}
+                  />
+                ))}
+              </FormGroup>
+            </QuestionBlock>
+          )}
+
+          <Box sx={{ display: 'flex', gap: 1.5, mt: 3 }}>
+            <Button
+              variant='outlined'
+              fullWidth
+              disabled={saving}
+              onClick={handleBack}
+            >
+              {step === 0 ? 'Cancel' : 'Back'}
+            </Button>
+            <Button
+              variant='contained'
+              fullWidth
+              disabled={!canContinue || saving}
+              onClick={() => void handleContinue()}
+            >
+              {saving ? (
+                <CircularProgress size={20} aria-label='Saving answers' />
+              ) : step === STEP_COUNT - 1 ? (
+                'Save answers'
+              ) : (
+                'Next'
+              )}
             </Button>
           </Box>
         </Box>
       )}
     </ProfilePageShell>
   );
+}
+
+function readGuestName() {
+  try {
+    const stored = localStorage.getItem('recovery_quiz_answers');
+    if (!stored) return '';
+    const value: unknown = JSON.parse(stored);
+    if (
+      typeof value === 'object' &&
+      value !== null &&
+      !Array.isArray(value) &&
+      'name' in value &&
+      typeof value.name === 'string'
+    ) {
+      return value.name;
+    }
+  } catch {
+    return '';
+  }
+  return '';
 }

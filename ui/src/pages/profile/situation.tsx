@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
 import { Alert, Box, Button, CircularProgress, Paper, Typography } from '../../components/base-web';
 import {
+  GeocodeZipDocument,
+  type GeocodeZipQuery,
+  type GeocodeZipQueryVariables,
   GetDisastersForLocationDocument,
   type GetDisastersForLocationQuery,
   type GetDisastersForLocationQueryVariables,
@@ -35,74 +38,106 @@ function listLabels(
   return values.map((value) => optionLabel(value, options)).join(', ');
 }
 
+type DisasterSummary = {
+  name: string;
+  date: string;
+  femaCode: string;
+};
+
 export default function ProfileSituationPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { situation, loading, error } = useSituationRecord();
-  const [disasterLabel, setDisasterLabel] = useState('');
+  const [disasterSummary, setDisasterSummary] = useState<DisasterSummary | null>(null);
   const [disasterLookupError, setDisasterLookupError] = useState('');
+  const [disasterLoading, setDisasterLoading] = useState(false);
   const stateFips = situation?.location?.stateFips;
   const countyFips = situation?.location?.countyFips;
 
   useEffect(() => {
     const disasterId = situation?.disaster ?? '';
+    const zip = situation?.location?.zip;
+    setDisasterSummary(null);
     setDisasterLookupError('');
-    if (!disasterId) {
-      setDisasterLabel('Not provided');
-      return;
-    }
-    if (disasterId === 'not_listed') {
-      setDisasterLabel("I don't see my event");
-      return;
-    }
-    if (!stateFips || !countyFips) {
-      setDisasterLabel(disasterId);
-      return;
-    }
+    setDisasterLoading(false);
+    if (!disasterId || disasterId === 'not_listed' || !zip) return;
+    const zipForQuery = zip;
 
     let cancelled = false;
-    apolloClient
-      .query<GetDisastersForLocationQuery, GetDisastersForLocationQueryVariables>({
+    setDisasterLoading(true);
+    async function loadDisasterDetails() {
+      let resolvedStateFips = stateFips;
+      let resolvedCountyFips = countyFips;
+      if (!resolvedStateFips || !resolvedCountyFips) {
+        const { data } = await apolloClient.query<
+          GeocodeZipQuery,
+          GeocodeZipQueryVariables
+        >({
+          query: GeocodeZipDocument,
+          variables: { zip: zipForQuery },
+          fetchPolicy: 'network-only',
+        });
+        resolvedStateFips = data?.geocodeZip?.stateFips;
+        resolvedCountyFips = data?.geocodeZip?.countyFips;
+      }
+      if (!resolvedStateFips || !resolvedCountyFips) {
+        throw new Error('Could not find the county for this ZIP code.');
+      }
+      const stateFipsForQuery = resolvedStateFips;
+      const countyFipsForQuery = resolvedCountyFips;
+
+      const { data } = await apolloClient.query<
+        GetDisastersForLocationQuery,
+        GetDisastersForLocationQueryVariables
+      >({
         query: GetDisastersForLocationDocument,
-        variables: { stateFips, countyFips, timeline: situation?.timeline ?? undefined },
+        variables: {
+          stateFips: stateFipsForQuery,
+          countyFips: countyFipsForQuery,
+          timeline: situation?.timeline ?? undefined,
+        },
         fetchPolicy: 'network-only',
-      })
-      .then(({ data }) => {
-        if (cancelled) return;
-        const event = data?.getDisastersForLocation.find(({ id }) => id === disasterId);
-        if (!event) {
-          setDisasterLabel(disasterId);
-          return;
-        }
-        const title = event.title
-          .toLowerCase()
-          .replace(/\b([a-z])/g, (letter) => letter.toUpperCase());
-        const date = event.incidentBeginDate ? new Date(event.incidentBeginDate) : null;
-        const dateLabel =
+      });
+      if (cancelled) return;
+      const event = data?.getDisastersForLocation.find(({ id }) => id === disasterId);
+      if (!event) return;
+      const title = event.title
+        .toLowerCase()
+        .replace(/\b([a-z])/g, (letter) => letter.toUpperCase());
+      const eventDate = event.incidentBeginDate ?? event.declarationDate;
+      const date = eventDate ? new Date(eventDate) : null;
+      setDisasterSummary({
+        name: title,
+        date:
           date && !Number.isNaN(date.getTime())
-            ? ` — ${date.toLocaleDateString('en-US', {
+            ? date.toLocaleDateString('en-US', {
                 month: 'long',
                 year: 'numeric',
                 timeZone: 'UTC',
-              })}`
-            : '';
-        setDisasterLabel(`${title}${dateLabel}`);
-      })
+              })
+            : '',
+        femaCode: event.id,
+      });
+    }
+
+    void loadDisasterDetails()
       .catch((lookupError: unknown) => {
         if (!cancelled) {
-          setDisasterLabel(disasterId);
           setDisasterLookupError(
             lookupError instanceof Error
               ? lookupError.message
-              : 'Unable to look up the disaster name.'
+              : 'Unable to look up the disaster details.'
           );
         }
+      })
+      .finally(() => {
+        if (!cancelled) setDisasterLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [countyFips, situation?.disaster, situation?.timeline, stateFips]);
+  }, [countyFips, situation?.disaster, situation?.location?.zip, situation?.timeline, stateFips]);
 
   if (loading) {
     return (
@@ -123,7 +158,7 @@ export default function ProfileSituationPage() {
       )}
       {disasterLookupError && (
         <Alert severity='warning' sx={{ mb: 2 }}>
-          We couldn't load the disaster name. The saved event ID is shown instead.
+          We couldn't load the disaster details. The FEMA code is shown instead.
         </Alert>
       )}
       {!situation ? (
@@ -134,73 +169,96 @@ export default function ProfileSituationPage() {
           <Typography variant='body2' color='text.secondary' sx={{ mb: 2 }}>
             Complete the recovery quiz to tell us about your situation.
           </Typography>
-          <Button variant='contained' onClick={() => navigate('/recovery/quiz')}>
-            Start the recovery quiz
+          <Button variant='contained' onClick={() => navigate('/profile/situation/edit')}>
+            Start the situation quiz
           </Button>
         </Paper>
       ) : (
         <>
           <SectionCard
+            title='Where are you located?'
+            value={
+              situation.location
+                ? [
+                    situation.location.city,
+                    situation.location.stateCode,
+                    situation.location.zip,
+                  ]
+                    .filter(Boolean)
+                    .join(', ') || 'Not provided'
+                : 'Not provided'
+            }
+          />
+          <SectionCard
             title='When did the disaster happen?'
             value={optionLabel(situation.timeline, timelineOptions)}
-            onEdit={() => navigate('/profile/situation/edit/timeline')}
           />
           <SectionCard
             title='Which disaster affected you?'
-            value={disasterLabel || 'Loading disaster details…'}
-            onEdit={() => navigate('/profile/situation/edit/disaster')}
+            value={
+              !situation.disaster
+                ? 'Not provided'
+                : situation.disaster === 'not_listed'
+                  ? "I don't see my event"
+                  : disasterSummary
+                    ? `${disasterSummary.name}${disasterSummary.date ? ` — ${disasterSummary.date}` : ''} (${disasterSummary.femaCode})`
+                    : disasterLoading
+                      ? 'Loading disaster details…'
+                    : (
+                        `Disaster details unavailable (${situation.disaster})`
+                      )
+            }
           />
           <SectionCard
             title='What do you need help with?'
-            value={
-              <Box component='ul' sx={{ pl: 2.5, my: 0 }}>
-                {situation.helpTypes.length > 0 ? (
-                  situation.helpTypes.map((helpType) => (
-                    <li key={helpType}>{optionLabel(helpType, helpTypeOptions)}</li>
-                  ))
-                ) : (
-                  <li>Not provided</li>
-                )}
-                {situation.helpDetails.map((detail) => (
-                  <li key={detail}>
-                    {optionLabel(
-                      detail,
-                      helpDetailOptions.map(([value, label]) => ({ value, label }))
-                    )}
-                  </li>
-                ))}
-                {situation.insurance.map((insurance) => (
-                  <li key={insurance}>Insurance: {optionLabel(insurance, insuranceOptions)}</li>
-                ))}
-              </Box>
-            }
-            onEdit={() => navigate('/profile/situation/edit/help')}
+            value={listLabels(situation.helpTypes, helpTypeOptions)}
+          />
+          <SectionCard
+            title='Tell us a bit more'
+            value={listLabels(
+              situation.helpDetails,
+              helpDetailOptions.map(([value, label]) => ({ value, label }))
+            )}
+          />
+          <SectionCard
+            title='Do you have any of these?'
+            value={listLabels(situation.insurance, [
+              ...insuranceOptions,
+              { value: 'ins_none', label: 'None of these' },
+              { value: 'ins_unsure', label: "I'm not sure" },
+            ])}
           />
           <SectionCard
             title='Which best describes your home?'
+            value={optionLabel(situation.homeStatus, homeOptions)}
+          />
+          <SectionCard
+            title='Is this your primary residence?'
             value={
-              <>
-                {optionLabel(situation.homeStatus, homeOptions)}
-                {situation.primaryResidence !== null && (
-                  <Typography variant='body2' color='text.secondary' sx={{ mt: 0.5 }}>
-                    {situation.primaryResidence
-                      ? 'This is my primary residence'
-                      : 'This is not my primary residence'}
-                  </Typography>
-                )}
-              </>
+              situation.primaryResidence === null
+                ? 'Not provided'
+                : situation.primaryResidence
+                  ? 'Yes'
+                  : 'No'
             }
-            onEdit={() => navigate('/profile/situation/edit/home')}
           />
           <SectionCard
             title="Who's in your home?"
             value={listLabels(situation.household, householdOptions)}
-            onEdit={() => navigate('/profile/situation/edit/household')}
           />
+          <Button
+            variant='contained'
+            fullWidth
+            sx={{ mt: 1, py: 1.25 }}
+            onClick={() => navigate('/profile/situation/edit')}
+          >
+            Edit your situation
+          </Button>
           {!user && (
             <Paper sx={{ p: 2, mt: 2 }}>
               <Typography variant='body2' color='text.secondary'>
-                Sign in to save changes to your situation.
+                Changes are saved on this device. Create an account to keep your progress across
+                devices.
               </Typography>
             </Paper>
           )}
