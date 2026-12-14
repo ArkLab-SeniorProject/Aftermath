@@ -47,7 +47,7 @@ function pinIcon(category: NearbyResourceCategory, selected: boolean): L.DivIcon
     className: '', // removes Leaflet's default white square
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
-    html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:#fff;border:2px solid ${color};color:${color};display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer"><span class="material-symbols-outlined" style="font-size:${size * 0.55}px">${icon}</span></div>`,
+    html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:var(--neutral-50);border:2px solid ${color};color:${color};display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px color-mix(in srgb, var(--neutral-950) 30%, transparent);cursor:pointer"><span class="material-symbols-outlined" style="font-size:${size * 0.55}px">${icon}</span></div>`,
   });
   iconCache.set(key, divIcon);
   return divIcon;
@@ -57,7 +57,7 @@ const searchIcon = L.divIcon({
   className: '',
   iconSize: [16, 16],
   iconAnchor: [8, 8],
-  html: '<div style="width:16px;height:16px;border-radius:50%;background:#062F41;border:3px solid #fff;box-shadow:0 0 0 1px #062F41"></div>',
+  html: `<div style="width:16px;height:16px;border-radius:50%;background:var(--action-primary-default);border:3px solid var(--neutral-50);box-shadow:0 0 0 1px var(--action-primary-default)"></div>`,
 });
 
 export function ResourceMap({

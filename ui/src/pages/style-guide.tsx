@@ -1,17 +1,17 @@
 import { Block } from 'baseui/block';
-import { Button, KIND } from 'baseui/button';
-import { Checkbox } from 'baseui/checkbox';
+import { Button as BaseButton, KIND } from 'baseui/button';
 import { Input } from 'baseui/input';
 import { Radio, RadioGroup } from 'baseui/radio';
 import { Spinner } from 'baseui/spinner';
 import { useState } from 'react';
-import { colors, heroPattern, radii } from '../theme';
+import { Button, Checkbox } from '../components/base-web';
+import { heroPattern, radii } from '../theme';
 
 const sectionStyle = {
   padding: '24px',
-  border: `1px solid ${colors.border}`,
+  border: '1px solid var(--border-default)',
   borderRadius: radii.card,
-  backgroundColor: colors.surface,
+  backgroundColor: 'var(--surface-default)',
 };
 
 export default function StyleGuideRoute() {
@@ -19,6 +19,20 @@ export default function StyleGuideRoute() {
   const [inputValue, setInputValue] = useState('');
   const [checked, setChecked] = useState(true);
   const [radioValue, setRadioValue] = useState('one');
+  const colorSwatches = [
+    {
+      label: 'Brand',
+      color: 'var(--action-primary-default)',
+      textColor: 'var(--action-primary-on)',
+    },
+    { label: 'Pale blue', color: 'var(--action-primary-subtle)', textColor: 'var(--text-primary)' },
+    { label: 'Ink', color: 'var(--neutral-950)', textColor: 'var(--neutral-50)' },
+    { label: 'Text', color: 'var(--neutral-800)', textColor: 'var(--neutral-50)' },
+    { label: 'Muted', color: 'var(--neutral-700)', textColor: 'var(--neutral-50)' },
+    { label: 'Canvas', color: 'var(--background-page)', textColor: 'var(--text-primary)' },
+    { label: 'Surface', color: 'var(--surface-default)', textColor: 'var(--text-primary)' },
+    { label: 'Border', color: 'var(--border-default)', textColor: 'var(--text-primary)' },
+  ];
 
   return (
     <Block
@@ -29,14 +43,14 @@ export default function StyleGuideRoute() {
         display: 'flex',
         flexDirection: 'column',
         gap: '24px',
-        fontFamily: 'Inter, Arial, sans-serif',
-        color: colors.black,
+        fontFamily: 'var(--font-family-body)',
+        color: 'var(--text-primary)',
       }}
     >
       <Block as='h1' $style={{ margin: 0, fontSize: '2rem' }}>
         Base Web style guide
       </Block>
-      <Block as='p' $style={{ margin: 0, color: colors.mediumGray }}>
+      <Block as='p' $style={{ margin: 0, color: 'var(--text-tertiary)' }}>
         Reference for the shared Aftermath palette, patterned hero, and Base Web components.
       </Block>
 
@@ -45,25 +59,16 @@ export default function StyleGuideRoute() {
           Shared color and shape tokens
         </Block>
         <Block $style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-          {Object.entries({
-            Brand: colors.teal,
-            'Pale blue': colors.paleBlue,
-            Ink: colors.black,
-            Text: colors.darkGray,
-            Muted: colors.mediumGray,
-            Canvas: colors.canvas,
-            Surface: colors.surface,
-            Border: colors.border,
-          }).map(([label, color]) => (
+          {colorSwatches.map(({ label, color, textColor }) => (
             <Block
               key={label}
               $style={{
                 minWidth: '120px',
                 padding: '12px',
-                border: `1px solid ${colors.border}`,
+                border: '1px solid var(--border-default)',
                 borderRadius: radii.control,
                 backgroundColor: color,
-                color: color === colors.black ? colors.white : colors.black,
+                color: textColor,
               }}
             >
               {label}
@@ -76,7 +81,7 @@ export default function StyleGuideRoute() {
         $style={{
           ...sectionStyle,
           minHeight: '120px',
-          backgroundColor: colors.paleBlue,
+          backgroundColor: 'var(--action-primary-subtle)',
           backgroundImage: heroPattern,
         }}
       >
@@ -90,11 +95,13 @@ export default function StyleGuideRoute() {
           Buttons
         </Block>
         <Block $style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-          <Button kind={KIND.primary}>Primary action</Button>
-          <Button kind={KIND.secondary}>Secondary action</Button>
-          <Button kind={KIND.tertiary}>Tertiary action</Button>
-          <Button disabled>Disabled</Button>
-          <Button onClick={() => setDialogOpen((open) => !open)}>Toggle inline message</Button>
+          <BaseButton kind={KIND.primary}>Primary action</BaseButton>
+          <Button variant='outlined'>Secondary action</Button>
+          <BaseButton kind={KIND.tertiary}>Tertiary action</BaseButton>
+          <BaseButton disabled>Disabled</BaseButton>
+          <BaseButton onClick={() => setDialogOpen((open) => !open)}>
+            Toggle inline message
+          </BaseButton>
         </Block>
         {dialogOpen && (
           <Block as='output' $style={{ marginTop: '16px' }}>
@@ -147,18 +154,20 @@ export default function StyleGuideRoute() {
             $style={{
               height: '6px',
               borderRadius: '999px',
-              backgroundColor: '#e5e5e5',
+              backgroundColor: 'var(--neutral-200)',
               overflow: 'hidden',
             }}
           >
-            <Block $style={{ width: '65%', height: '100%', backgroundColor: '#1a1a1a' }} />
+            <Block
+              $style={{ width: '65%', height: '100%', backgroundColor: 'var(--text-primary)' }}
+            />
           </Block>
           <Block $style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <Spinner $size='24px' />
-            <Block as='span' $style={{ color: '#176b37' }}>
+            <Block as='span' $style={{ color: 'var(--status-success-default)' }}>
               Ready
             </Block>
-            <Block as='span' $style={{ color: '#7a4d00' }}>
+            <Block as='span' $style={{ color: 'var(--status-warning-text)' }}>
               In progress
             </Block>
           </Block>

@@ -23,7 +23,7 @@ export function Navigation({ onLogout }: NavigationProps) {
         display: 'flex',
         flexDirection: 'column',
         height: '100%',
-        backgroundColor: 'background.paper',
+        backgroundColor: 'var(--surface-default)',
       }}
     >
       <Box sx={{ height: 24 }} />
@@ -41,7 +41,8 @@ export function Navigation({ onLogout }: NavigationProps) {
             }}
             sx={{
               justifyContent: 'flex-start',
-              backgroundColor: location.pathname === item.path ? '#f0f0f0' : 'transparent',
+              backgroundColor:
+                location.pathname === item.path ? 'var(--neutral-100)' : 'transparent',
             }}
           >
             {item.label}
@@ -88,7 +89,12 @@ export function Navigation({ onLogout }: NavigationProps) {
       <Box component='nav' sx={{ width: { md: 240 }, flexShrink: { md: 0 } }}>
         {mobileOpen && (
           <Box
-            sx={{ position: 'fixed', inset: 0, zIndex: 1200, backgroundColor: 'rgba(0,0,0,.35)' }}
+            sx={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1200,
+              backgroundColor: 'var(--surface-overlay)',
+            }}
             onClick={closeMenu}
           >
             <Box
@@ -97,7 +103,7 @@ export function Navigation({ onLogout }: NavigationProps) {
                 inset: '0 auto 0 0',
                 width: 240,
                 height: '100%',
-                boxShadow: '0 8px 24px rgba(0,0,0,.2)',
+                boxShadow: '0 8px 24px color-mix(in srgb, var(--neutral-950) 20%, transparent)',
               }}
               onClick={(event: React.MouseEvent) => event.stopPropagation()}
             >
@@ -113,7 +119,7 @@ export function Navigation({ onLogout }: NavigationProps) {
             bottom: 0,
             left: 0,
             width: 240,
-            borderRight: '1px solid #e0e0e0',
+            borderRight: '1px solid var(--border-default)',
           }}
         >
           {drawerContent}

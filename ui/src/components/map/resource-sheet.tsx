@@ -115,10 +115,10 @@ export function ResourceSheet({
         zIndex: 1000, // above the map (Leaflet uses up to 1000), below the bottom nav (1100)
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: '#fff',
+        backgroundColor: 'var(--surface-default)',
         borderTopLeftRadius: '24px',
         borderTopRightRadius: '24px',
-        boxShadow: '0 -2px 16px rgba(0,0,0,0.12)',
+        boxShadow: '0 -2px 16px color-mix(in srgb, var(--neutral-950) 12%, transparent)',
         overflow: 'hidden',
       }}
       // height changes on every drag frame, so it goes in style (sx would make a new class each time)
@@ -154,7 +154,7 @@ export function ResourceSheet({
             width: '48px',
             height: '5px',
             borderRadius: '3px',
-            backgroundColor: '#C8C8C8',
+            backgroundColor: 'var(--neutral-400)',
             mx: 'auto',
             mb: 1.5,
           }}
@@ -181,12 +181,21 @@ export function ResourceSheet({
           flexShrink: 0,
         }}
       >
-        <FilterChip label='All' active={filter === 'all'} onClick={() => onFilterChange('all')} />
+        <FilterChip
+          label='All'
+          tagFill='var(--tag-default-fill)'
+          tagOnFill='var(--tag-default-on-fill)'
+          tagOnTint='var(--tag-default-on-tint)'
+          active={filter === 'all'}
+          onClick={() => onFilterChange('all')}
+        />
         {CATEGORY_ORDER.map((category) => (
           <FilterChip
             key={category}
             label={CATEGORIES[category].pluralLabel}
-            color={CATEGORIES[category].color}
+            tagFill={CATEGORIES[category].tagFill}
+            tagOnFill={CATEGORIES[category].tagOnFill}
+            tagOnTint={CATEGORIES[category].tagOnTint}
             active={filter === category}
             onClick={() => onFilterChange(category)}
           />
@@ -210,19 +219,19 @@ export function ResourceSheet({
         )}
 
         {!loading && error && (
-          <Typography variant='body2' color='error' sx={{ py: 2 }}>
+          <Typography variant='body2' color='var(--status-alert-default)' sx={{ py: 2 }}>
             {error}
           </Typography>
         )}
 
         {!loading && !error && !hasSearched && (
-          <Typography variant='body2' color='text.secondary' sx={{ py: 2 }}>
+          <Typography variant='body2' color='var(--text-secondary)' sx={{ py: 2 }}>
             Search a ZIP code or address to see hospitals, shelters and other help near you.
           </Typography>
         )}
 
         {!loading && !error && hasSearched && resources.length === 0 && (
-          <Typography variant='body2' color='text.secondary' sx={{ py: 2 }}>
+          <Typography variant='body2' color='var(--text-secondary)' sx={{ py: 2 }}>
             {totalCount === 0
               ? 'No resources found within about 6 miles. Try a different ZIP code.'
               : 'None of this type nearby. Try another filter.'}
@@ -248,7 +257,7 @@ export function ResourceSheet({
 
         {/* the resource data comes from OpenStreetMap, so it needs credit here too */}
         {hasSearched && !loading && (
-          <Typography variant='caption' color='text.secondary' component='p' sx={{ pt: 2 }}>
+          <Typography variant='caption' color='var(--text-secondary)' component='p' sx={{ pt: 2 }}>
             Resource data © OpenStreetMap contributors. Call ahead to confirm hours and services.
           </Typography>
         )}
@@ -260,12 +269,16 @@ export function ResourceSheet({
 function FilterChip({
   label,
   active,
-  color = '#062F41',
+  tagFill,
+  tagOnFill,
+  tagOnTint,
   onClick,
 }: {
   label: string;
   active: boolean;
-  color?: string;
+  tagFill: string;
+  tagOnFill: string;
+  tagOnTint: string;
   onClick: () => void;
 }) {
   return (
@@ -275,7 +288,7 @@ function FilterChip({
       onClick={onClick}
       sx={{
         flexShrink: 0,
-        border: `1px solid ${color}`,
+        border: `1px solid ${active ? tagFill : tagOnTint}`,
         borderRadius: '9999px',
         px: 1.75,
         py: 0.5,
@@ -283,8 +296,8 @@ function FilterChip({
         fontFamily: 'inherit',
         cursor: 'pointer',
         whiteSpace: 'nowrap',
-        backgroundColor: active ? color : '#fff',
-        color: active ? '#fff' : color,
+        backgroundColor: active ? tagFill : 'var(--surface-default)',
+        color: active ? tagOnFill : tagOnTint,
       }}
     >
       {label}
@@ -312,7 +325,7 @@ function ResourceRow({
         gap: 1.5,
         py: 1,
         borderRadius: '12px',
-        backgroundColor: selected ? '#EAF4F8' : 'transparent',
+        backgroundColor: selected ? 'var(--action-primary-subtle)' : 'transparent',
       }}
     >
       {/* tapping the row opens the details panel (resource-details.tsx) and moves the map there */}
@@ -357,7 +370,7 @@ function ResourceRow({
           <Typography variant='subtitle2' component='p' sx={{ fontWeight: 600 }}>
             {resource.name}
           </Typography>
-          <Typography variant='caption' color='text.secondary' component='p'>
+          <Typography variant='caption' color='var(--text-secondary)' component='p'>
             {resource.address ?? label} · {formatDistance(resource.distanceMeters)}
           </Typography>
         </Box>
@@ -388,7 +401,7 @@ function ResourceRow({
           alignItems: 'center',
           justifyContent: 'center',
           cursor: 'pointer',
-          color: '#1A1A1A',
+          color: 'var(--text-primary)',
         }}
       >
         <span className='material-symbols-outlined' style={{ fontSize: 22 }}>

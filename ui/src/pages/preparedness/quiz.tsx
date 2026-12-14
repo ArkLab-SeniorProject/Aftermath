@@ -55,6 +55,13 @@ const HOUSEHOLD_OPTIONS = [
   ['prefer_not', 'Prefer not to say'],
 ] as const;
 
+const JUST_ME_COMPATIBLE = ['just_me', 'access_needs', 'pets', 'older', 'medical_needs'];
+
+function normalizeHousehold(household: string[]): string[] {
+  if (!household.includes('just_me')) return household;
+  return household.filter((v) => JUST_ME_COMPATIBLE.includes(v));
+}
+
 const RECOVERY_STORAGE_KEY = 'recovery_quiz_answers';
 const PREPAREDNESS_STORAGE_KEY = 'preparedness_quiz_answers';
 const QUESTION_COUNT = 4;
@@ -73,7 +80,7 @@ const EMPTY_ANSWERS: PreparednessAnswers = {
   zip: '',
   home: '',
   household: [],
-  primaryResidence: true,
+  primaryResidence: false,
   name: '',
   location: null,
 };
@@ -152,15 +159,17 @@ function readLocalAnswers(): PreparednessAnswers {
     home:
       (typeof recovery?.homeStatus === 'string' && recovery.homeStatus) ||
       (typeof preparedness?.home === 'string' ? preparedness.home : ''),
-    household: Array.isArray(rawHousehold)
-      ? rawHousehold.filter((value): value is string => typeof value === 'string')
-      : [],
+    household: normalizeHousehold(
+      Array.isArray(rawHousehold)
+        ? rawHousehold.filter((value): value is string => typeof value === 'string')
+        : []
+    ),
     primaryResidence:
       typeof recovery?.primaryResidence === 'boolean'
         ? recovery.primaryResidence
         : typeof preparedness?.primaryResidence === 'boolean'
           ? preparedness.primaryResidence
-          : true,
+          : false,
     name:
       (typeof recovery?.name === 'string' && recovery.name) ||
       (typeof preparedness?.name === 'string' ? preparedness.name : ''),
@@ -377,7 +386,7 @@ export default function PreparednessQuiz() {
     setSaveError(null);
     try {
       await persistAnswers();
-      setStep(QUESTION_COUNT);
+      navigate('/preparedness');
     } catch (error) {
       console.error('[PreparednessQuiz] failed to save answers:', error);
       setSaveError('We couldn’t save your answers. Please try again.');
@@ -406,7 +415,6 @@ export default function PreparednessQuiz() {
     answers.household.length > 0,
     true,
   ][step];
-  const displayName = answers.name.trim() || 'friend';
 
   if (loading) {
     return (
@@ -415,85 +423,6 @@ export default function PreparednessQuiz() {
           sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1, py: 8 }}
         >
           <CircularProgress aria-label='Loading your answers' />
-        </Box>
-      </QuizCard>
-    );
-  }
-
-  if (step === QUESTION_COUNT) {
-    return (
-      <QuizCard>
-        {saveError && (
-          <Alert severity='warning' sx={{ mx: 3, mt: 3 }}>
-            {saveError}
-          </Alert>
-        )}
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            flex: 1,
-            px: 3,
-            pt: { xs: 6, md: 8 },
-            pb: 6,
-          }}
-        >
-          <Typography variant='h4' fontWeight={700} sx={{ mb: 1.5, textAlign: 'center' }}>
-            Thank you, {displayName}. We&rsquo;ve put together your first steps for getting ready.
-          </Typography>
-          <Typography
-            variant='body2'
-            color='text.secondary'
-            sx={{ mb: 4, textAlign: 'center', maxWidth: 360 }}
-          >
-            You can change your answers any time in Profile.
-          </Typography>
-          <Button
-            variant='contained'
-            size='large'
-            fullWidth
-            sx={{ py: 1.75, maxWidth: 400 }}
-            onClick={() => navigate('/preparedness/checklist')}
-          >
-            See my plan
-          </Button>
-
-          {!user && (
-            <>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  width: '100%',
-                  maxWidth: 400,
-                  my: 2,
-                }}
-              >
-                <Box sx={{ flex: 1, borderBottom: '1px solid', borderColor: 'divider' }} />
-                <Typography variant='body2' color='text.secondary' sx={{ px: 2 }}>
-                  OR
-                </Typography>
-                <Box sx={{ flex: 1, borderBottom: '1px solid', borderColor: 'divider' }} />
-              </Box>
-              <Button
-                variant='outlined'
-                size='large'
-                fullWidth
-                sx={{ py: 1.75, maxWidth: 400 }}
-                onClick={() => navigate('/create-account')}
-              >
-                Create an account
-              </Button>
-              <Typography
-                variant='caption'
-                color='text.secondary'
-                sx={{ mt: 1, textAlign: 'center' }}
-              >
-                Create an account to save your progress.
-              </Typography>
-            </>
-          )}
         </Box>
       </QuizCard>
     );
@@ -585,19 +514,43 @@ export default function PreparednessQuiz() {
             hint='This helps us point you to help that fits everyone in your home. Select all that apply.'
           >
             <FormGroup>
-              {HOUSEHOLD_OPTIONS.map(([value, label]) => (
-                <FormControlLabel
-                  key={value}
-                  control={
-                    <Checkbox
-                      checked={answers.household.includes(value)}
-                      onChange={() => toggleHousehold(value)}
-                    />
-                  }
-                  label={label}
-                  sx={{ mb: 0.5 }}
-                />
-              ))}
+              {HOUSEHOLD_OPTIONS.map(([value, label]) => {
+                const justMe = answers.household.includes('just_me');
+                const alwaysEnabled = JUST_ME_COMPATIBLE;
+                const disabled = justMe && !alwaysEnabled.includes(value);
+                return (
+                  <FormControlLabel
+                    key={value}
+                    control={
+                      <Checkbox
+                        checked={answers.household.includes(value)}
+                        disabled={disabled}
+                        onChange={() => {
+                          if (value === 'just_me') {
+                            setAnswers((current) => {
+                              const wasJustMe = current.household.includes('just_me');
+                              if (wasJustMe) {
+                                return {
+                                  ...current,
+                                  household: current.household.filter((v) => v !== 'just_me'),
+                                };
+                              }
+                              return {
+                                ...current,
+                                household: normalizeHousehold(['just_me', ...current.household]),
+                              };
+                            });
+                          } else {
+                            toggleHousehold(value);
+                          }
+                        }}
+                      />
+                    }
+                    label={label}
+                    sx={{ mb: 0.5 }}
+                  />
+                );
+              })}
             </FormGroup>
           </Question>
         )}
@@ -640,7 +593,7 @@ export default function PreparednessQuiz() {
           onClick={() => (step === QUESTION_COUNT - 1 ? void save() : setStep(step + 1))}
           sx={{ py: 1.75, mb: 1.5 }}
         >
-          {saving ? 'Saving…' : 'Next'}
+          {saving ? 'Saving…' : step === QUESTION_COUNT - 1 ? 'See my plan' : 'Next'}
         </Button>
         <Button
           variant='outlined'

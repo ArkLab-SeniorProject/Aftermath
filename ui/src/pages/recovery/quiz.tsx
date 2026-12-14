@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
 import {
-  Alert,
   Box,
   Button,
   Checkbox,
@@ -23,9 +22,6 @@ import {
   type CreateSituationMutation,
   type CreateSituationMutationVariables,
   type DisasterOption,
-  GeocodeAddressDocument,
-  type GeocodeAddressQuery,
-  type GeocodeAddressQueryVariables,
   type GeocodeResult,
   GeocodeZipDocument,
   type GeocodeZipQuery,
@@ -48,7 +44,7 @@ import {
 } from '../../lib/situation-utils';
 
 const TOTAL_STEPS_LOGGED_IN = 7; // steps 0-6
-const TOTAL_STEPS_LOGGED_OUT = 9; // steps 0-6 + name (7) + ending (8)
+const TOTAL_STEPS_LOGGED_OUT = 8; // steps 0-6 + name (7)
 
 const TIMELINE_OPTIONS = [
   { value: 'happeningNow', label: "It's happening now or happened in the last few days" },
@@ -56,7 +52,6 @@ const TIMELINE_OPTIONS = [
   { value: '6to12months', label: '6 to 12 months' },
   { value: '1to3years', label: '1 to 3 years' },
   { value: 'gt3years', label: 'More than 3 years' },
-  { value: 'unsure', label: "I'm not sure" },
 ];
 
 interface RecoveryQuizRouteState {
@@ -231,6 +226,13 @@ function normalizeHelpDetails(helpDetails: string[]): string[] {
   return normalized;
 }
 
+const JUST_ME_COMPATIBLE = ['just_me', 'access_needs', 'pets', 'older', 'medical_needs'];
+
+function normalizeHousehold(household: string[]): string[] {
+  if (!household.includes('just_me')) return household;
+  return household.filter((v) => JUST_ME_COMPATIBLE.includes(v));
+}
+
 export interface QuizLocation {
   zip?: string | null;
   city?: string | null;
@@ -265,7 +267,7 @@ const EMPTY_ANSWERS: RecoveryQuizAnswers = {
   helpTypes: [],
   helpDetails: [],
   insurance: [],
-  primaryResidence: true,
+  primaryResidence: false,
   homeStatus: '',
   household: [],
   name: '',
@@ -295,9 +297,10 @@ function loadAnonDraft(): RecoveryQuizAnswers | null {
       helpTypes: stringArray(draft.helpTypes),
       helpDetails: normalizeHelpDetails(stringArray(draft.helpDetails)),
       insurance: stringArray(draft.insurance),
-      primaryResidence: typeof draft.primaryResidence === 'boolean' ? draft.primaryResidence : true,
+      primaryResidence:
+        typeof draft.primaryResidence === 'boolean' ? draft.primaryResidence : false,
       homeStatus: typeof draft.homeStatus === 'string' ? draft.homeStatus : '',
-      household: stringArray(draft.household),
+      household: normalizeHousehold(stringArray(draft.household)),
       name: typeof draft.name === 'string' ? draft.name : '',
     };
   } catch {
@@ -406,11 +409,9 @@ export default function RecoveryQuiz() {
   const [situationId, setSituationId] = useState<string | null>(null);
 
   // Geocoder state
-  const [street, setStreet] = useState('');
   const [resolvedFor, setResolvedFor] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [locationNote, setLocationNote] = useState<string | null>(null);
 
   // FEMA disaster state
   const [disasterOptions, setDisasterOptions] = useState<DisasterChoice[]>([]);
@@ -418,7 +419,7 @@ export default function RecoveryQuiz() {
   const [disastersFailed, setDisastersFailed] = useState(false);
 
   const totalSteps = user ? TOTAL_STEPS_LOGGED_IN : TOTAL_STEPS_LOGGED_OUT;
-  const isSubmitStep = !!user && step === 6;
+  const isLastQuestionStep = user ? step === 6 : step === 7;
 
   const stateFips = answers.location?.stateFips;
   const countyFips = answers.location?.countyFips;
@@ -521,39 +522,19 @@ export default function RecoveryQuiz() {
     };
   }, [location.state, user]);
 
-  // Geocode address/ZIP to get county FIPS codes
+  // Geocode ZIP to get county FIPS codes
   const resolveLocation = async (): Promise<boolean> => {
     const zip = answers.zipCode.trim();
-    const trimmedStreet = street.trim();
-    const key = `${trimmedStreet}|${zip}`;
-    if (resolvedFor === key && answers.location) return true;
+    if (resolvedFor === zip && answers.location) return true;
 
     setLocating(true);
     setLocationError(null);
-    setLocationNote(null);
     try {
-      let result: GeocodeResult | null = null;
-      if (trimmedStreet) {
-        const { data } = await apolloClient.query<
-          GeocodeAddressQuery,
-          GeocodeAddressQueryVariables
-        >({
-          query: GeocodeAddressDocument,
-          variables: { address: `${trimmedStreet}, ${zip}` },
-          fetchPolicy: 'network-only',
-        });
-        result = data?.geocodeAddress ?? null;
-        if (!result) {
-          setLocationNote("We couldn't match that street address, so we're using your ZIP code.");
-        }
-      }
-      if (!result) {
-        const { data } = await apolloClient.query<GeocodeZipQuery, GeocodeZipQueryVariables>({
-          query: GeocodeZipDocument,
-          variables: { zip },
-        });
-        result = data?.geocodeZip ?? null;
-      }
+      const { data } = await apolloClient.query<GeocodeZipQuery, GeocodeZipQueryVariables>({
+        query: GeocodeZipDocument,
+        variables: { zip },
+      });
+      const result = data?.geocodeZip ?? null;
       if (!result) {
         setLocationError("We couldn't find that ZIP code. Please check it and try again.");
         return false;
@@ -565,7 +546,7 @@ export default function RecoveryQuiz() {
         location,
         disaster: prev.location?.countyFips === location.countyFips ? prev.disaster : '',
       }));
-      setResolvedFor(key);
+      setResolvedFor(zip);
       return true;
     } catch (err) {
       console.error('[RecoveryQuiz] location lookup failed:', err);
@@ -663,8 +644,6 @@ export default function RecoveryQuiz() {
     }
   };
 
-  const displayName = answers.name.trim() || 'friend';
-
   if (loading) {
     return (
       <QuizCard>
@@ -672,78 +651,6 @@ export default function RecoveryQuiz() {
           sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1, py: 8 }}
         >
           <CircularProgress />
-        </Box>
-      </QuizCard>
-    );
-  }
-
-  if (!user && step === 8) {
-    return (
-      <QuizCard>
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            flex: 1,
-            px: 3,
-            pt: { xs: 6, md: 8 },
-            pb: 6,
-          }}
-        >
-          <Typography variant='h4' fontWeight={700} sx={{ mb: 1.5, textAlign: 'center' }}>
-            Thank you, {displayName}. We&rsquo;ve put together your first steps.
-          </Typography>
-          <Typography
-            variant='body2'
-            color='text.secondary'
-            sx={{ mb: 4, textAlign: 'center', maxWidth: 360 }}
-          >
-            You can change your answers any time in Profile.
-          </Typography>
-
-          <Button
-            variant='contained'
-            size='large'
-            fullWidth
-            sx={{ py: 1.75, maxWidth: 400 }}
-            onClick={handleFinish}
-          >
-            See my plan
-          </Button>
-
-          {/* OR divider */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              width: '100%',
-              maxWidth: 400,
-              my: 2,
-            }}
-          >
-            <Box sx={{ flex: 1, borderBottom: '1px solid', borderColor: 'divider' }} />
-            <Typography variant='body2' color='text.secondary' sx={{ px: 2 }}>
-              OR
-            </Typography>
-            <Box sx={{ flex: 1, borderBottom: '1px solid', borderColor: 'divider' }} />
-          </Box>
-
-          <Button
-            variant='outlined'
-            size='large'
-            fullWidth
-            sx={{ py: 1.75, maxWidth: 400 }}
-            onClick={() => {
-              saveAnonDraft(answers);
-              navigate('/create-account');
-            }}
-          >
-            Create an account
-          </Button>
-          <Typography variant='caption' color='text.secondary' sx={{ mt: 1, textAlign: 'center' }}>
-            Create an account to save your progress.
-          </Typography>
         </Box>
       </QuizCard>
     );
@@ -786,18 +693,9 @@ export default function RecoveryQuiz() {
         {step === 0 && (
           <StepWrapper
             question='Where are you located?'
-            hint='We use your location to find disasters and help near you. A street address is optional but more accurate. We never save it.'
+            hint='We use your ZIP code to find disasters and help near you.'
           >
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <TextField
-                label='Enter your street address (optional)'
-                placeholder='Ex. 123 Main St'
-                value={street}
-                onChange={(e) => setStreet(e.target.value.slice(0, 150))}
-                autoComplete='street-address'
-                fullWidth
-                autoFocus
-              />
               <TextField
                 label='Enter your zipcode'
                 placeholder='Ex. 90001'
@@ -822,11 +720,6 @@ export default function RecoveryQuiz() {
             question='When did the disaster happen?'
             hint='A rough estimate is fine. Some deadlines depend on the date.'
           >
-            {locationNote && (
-              <Alert severity='info' sx={{ mb: 2 }}>
-                {locationNote}
-              </Alert>
-            )}
             <RadioGroup
               value={answers.timeline}
               onChange={(e) =>
@@ -843,7 +736,6 @@ export default function RecoveryQuiz() {
                   value={opt.value}
                   control={<Radio />}
                   label={opt.label}
-                  sx={{ mb: 1 }}
                 />
               ))}
             </RadioGroup>
@@ -871,14 +763,12 @@ export default function RecoveryQuiz() {
                     value={d.id}
                     control={<Radio />}
                     label={formatDisasterLabel(d)}
-                    sx={{ mb: 0.5 }}
                   />
                 ))}
                 <FormControlLabel
                   value='not_listed'
                   control={<Radio />}
                   label="I don't see my event"
-                  sx={{ mb: 0.5 }}
                 />
               </RadioGroup>
             )}
@@ -902,21 +792,16 @@ export default function RecoveryQuiz() {
                   }
                   label={
                     <Box>
-                      <Typography variant='body1' sx={{ fontWeight: 500 }}>
+                      <Typography variant='body1' color='var(--text-primary)'>
                         {opt.label}
                       </Typography>
                       {'description' in opt && opt.description && (
-                        <Typography
-                          variant='body2'
-                          color='text.secondary'
-                          sx={{ fontSize: '0.85rem' }}
-                        >
+                        <Typography variant='body2' color='var(--text-secondary)'>
                           {opt.description}
                         </Typography>
                       )}
                     </Box>
                   }
-                  sx={{ mb: 1.5, alignItems: 'flex-start' }}
                 />
               ))}
             </FormGroup>
@@ -930,18 +815,18 @@ export default function RecoveryQuiz() {
           >
             <FormGroup>
               {answers.helpTypes.includes('unsure') ? (
-                <Typography variant='body2' color='text.secondary' sx={{ mb: 2 }}>
+                <Typography variant='body1' color='var(--text-primary)' sx={{ mb: 2 }}>
                   We&apos;ll start with general recovery guidance.
                 </Typography>
               ) : (
                 DETAIL_GROUPS.filter(({ category }) => answers.helpTypes.includes(category)).map(
                   (group) => (
                     <Box key={group.category} sx={{ mb: 2 }}>
-                      <Typography variant='subtitle1' fontWeight={600} sx={{ mb: 0.5 }}>
+                      <Typography variant='subtitle1' color='var(--text-primary)' sx={{ mb: 0.5 }}>
                         {group.label}
                       </Typography>
                       {'hint' in group && group.hint && (
-                        <Typography variant='body2' color='text.secondary' sx={{ mb: 1 }}>
+                        <Typography variant='body1' color='var(--text-secondary)' sx={{ mb: 1 }}>
                           {group.hint}
                         </Typography>
                       )}
@@ -1002,7 +887,7 @@ export default function RecoveryQuiz() {
                   )
                 )
               )}
-              <Typography variant='subtitle1' fontWeight={600}>
+              <Typography variant='subtitle1' color='var(--text-primary)'>
                 Do you have any of these?
               </Typography>
               {[
@@ -1044,14 +929,10 @@ export default function RecoveryQuiz() {
                   label={
                     'description' in opt && opt.description ? (
                       <Box>
-                        <Typography variant='body1' sx={{ fontWeight: 500 }}>
+                        <Typography variant='body1' color='var(--text-primary)'>
                           {opt.label}
                         </Typography>
-                        <Typography
-                          variant='body2'
-                          color='text.secondary'
-                          sx={{ fontSize: '0.85rem' }}
-                        >
+                        <Typography variant='body2' color='var(--text-secondary)'>
                           {opt.description}
                         </Typography>
                       </Box>
@@ -1059,12 +940,6 @@ export default function RecoveryQuiz() {
                       opt.label
                     )
                   }
-                  sx={{
-                    mb: 1.5,
-                    ...('description' in opt && opt.description
-                      ? { alignItems: 'flex-start' }
-                      : {}),
-                  }}
                 />
               ))}
             </RadioGroup>
@@ -1085,23 +960,46 @@ export default function RecoveryQuiz() {
 
         {step === 6 && (
           <StepWrapper
-            question='Who’s in your home?'
+            question='Who&apos;s in your home?'
             hint='This helps us point you to help that fits everyone in your home. Select all that apply.'
           >
             <FormGroup>
-              {HOUSEHOLD_OPTIONS.map((opt) => (
-                <FormControlLabel
-                  key={opt.value}
-                  control={
-                    <Checkbox
-                      checked={answers.household.includes(opt.value)}
-                      onChange={() => toggleMulti('household', opt.value)}
-                    />
-                  }
-                  label={opt.label}
-                  sx={{ mb: 0.5 }}
-                />
-              ))}
+              {HOUSEHOLD_OPTIONS.map((opt) => {
+                const justMe = answers.household.includes('just_me');
+                const alwaysEnabled = JUST_ME_COMPATIBLE;
+                const disabled = justMe && !alwaysEnabled.includes(opt.value);
+                return (
+                  <FormControlLabel
+                    key={opt.value}
+                    control={
+                      <Checkbox
+                        checked={answers.household.includes(opt.value)}
+                        disabled={disabled}
+                        onChange={() => {
+                          if (opt.value === 'just_me') {
+                            setAnswers((prev) => {
+                              const wasJustMe = prev.household.includes('just_me');
+                              if (wasJustMe) {
+                                return {
+                                  ...prev,
+                                  household: prev.household.filter((v) => v !== 'just_me'),
+                                };
+                              }
+                              return {
+                                ...prev,
+                                household: normalizeHousehold(['just_me', ...prev.household]),
+                              };
+                            });
+                          } else {
+                            toggleMulti('household', opt.value);
+                          }
+                        }}
+                      />
+                    }
+                    label={opt.label}
+                  />
+                );
+              })}
             </FormGroup>
           </StepWrapper>
         )}
@@ -1111,7 +1009,7 @@ export default function RecoveryQuiz() {
             question='What would you like us to call you?'
             hint='Sharing your first name or nickname is optional. This helps us tailor the website to you.'
           >
-            <Typography variant='body2' sx={{ mb: 1, fontWeight: 500 }}>
+            <Typography variant='subtitle2' color='var(--text-primary)' sx={{ mb: 1 }}>
               Name or nickname
             </Typography>
             <TextField
@@ -1127,8 +1025,10 @@ export default function RecoveryQuiz() {
               fullWidth
               sx={{ mt: 2, py: 1.5 }}
               onClick={() => {
-                setAnswers((prev) => ({ ...prev, name: '' }));
-                handleNext();
+                const cleared = { ...answers, name: '' };
+                setAnswers(cleared);
+                void persistAnswers(cleared);
+                navigate('/resource-hub');
               }}
             >
               Skip
@@ -1153,13 +1053,13 @@ export default function RecoveryQuiz() {
           size='large'
           fullWidth
           disabled={!canContinue()}
-          onClick={isSubmitStep ? handleFinish : handleNext}
+          onClick={isLastQuestionStep ? handleFinish : handleNext}
           sx={{ py: 1.75, mb: 1.5 }}
         >
           {locating ? (
             <CircularProgress size={24} color='inherit' aria-label='Finding your location' />
-          ) : isSubmitStep ? (
-            'Submit'
+          ) : isLastQuestionStep ? (
+            'See my plan'
           ) : (
             'Next'
           )}
@@ -1197,7 +1097,7 @@ function disasterHint(
   if (options.length === 0) {
     return `We didn't find federally declared disasters in ${place} during that time. Choose "I don't see my event" to keep going.`;
   }
-  return `These federally declared disasters cover ${place} around that time. Pick the one that affected you most.`;
+  return `These federally declared disasters occured in ${place} around that time.\n\nIf there's more than one, choose the one that affected you most or most recently.`;
 }
 
 function toTitleCase(text: string): string {

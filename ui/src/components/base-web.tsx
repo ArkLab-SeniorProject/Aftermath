@@ -2,35 +2,17 @@ import { useStyletron } from 'baseui';
 import { Block } from 'baseui/block';
 import { Button as BaseButton, KIND, SHAPE, SIZE } from 'baseui/button';
 import { Checkbox as BaseCheckbox } from 'baseui/checkbox';
+import { mergeOverrides } from 'baseui/helpers/overrides';
 import { Input as BaseInput } from 'baseui/input';
 import { Modal } from 'baseui/modal';
 import { Radio as BaseRadio, RadioGroup as BaseRadioGroup } from 'baseui/radio';
 import { Spinner } from 'baseui/spinner';
 import React from 'react';
 import type { StyleObject } from 'styletron-standard';
-import { radii, colors as themeColors } from '../theme';
+import { radii, typography } from '../theme';
 
 type StyleMap = Record<string, unknown>;
 type SxProp = StyleMap | ((theme: unknown) => StyleMap);
-
-const styleColors: Record<string, string> = {
-  'primary.main': themeColors.teal,
-  'primary.contrastText': themeColors.white,
-  primary: themeColors.teal,
-  'secondary.main': themeColors.mediumGray,
-  'secondary.contrastText': themeColors.white,
-  secondary: themeColors.mediumGray,
-  'background.default': themeColors.canvas,
-  'background.paper': themeColors.surface,
-  'text.primary': themeColors.black,
-  'text.secondary': themeColors.mediumGray,
-  'text.disabled': themeColors.disabled,
-  divider: themeColors.border,
-  'error.main': themeColors.error,
-  'error.contrastText': themeColors.white,
-  error: themeColors.error,
-  'grey.300': themeColors.border,
-};
 
 const spacingKeys: Record<string, string[]> = {
   p: ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'],
@@ -48,10 +30,6 @@ const spacingKeys: Record<string, string[]> = {
   ml: ['marginLeft'],
   mr: ['marginRight'],
 };
-
-function resolveColor(value: unknown): unknown {
-  return typeof value === 'string' ? (styleColors[value] ?? value) : value;
-}
 
 function cssValue(property: string, value: unknown): StyleObject[string] {
   if (
@@ -82,7 +60,7 @@ function cssValue(property: string, value: unknown): StyleObject[string] {
   ) {
     return `${value}px`;
   }
-  if (typeof value === 'string') return resolveColor(value) as string;
+  if (typeof value === 'string') return value as string;
   if (typeof value === 'boolean' || value === undefined || value === null) return undefined;
   return value as StyleObject[string];
 }
@@ -130,7 +108,7 @@ function toStyle(sx?: SxProp, defaults: StyleMap = {}): StyleObject {
         result.borderWidth = width ?? '1px';
         result.borderStyle = style ?? 'solid';
         if (color) result.borderColor = color;
-        else if (rawValue === 1) result.borderColor = themeColors.border;
+        else if (rawValue === 1) result.borderColor = 'var(--border-default)';
       }
       continue;
     }
@@ -189,18 +167,20 @@ type TypographyProps = BoxProps & {
 };
 
 const typographyVariants: Record<string, StyleMap> = {
-  h1: { fontSize: '2.5rem', lineHeight: 1.2, fontWeight: 700 },
-  h2: { fontSize: '2rem', lineHeight: 1.25, fontWeight: 700 },
-  h3: { fontSize: '1.75rem', lineHeight: 1.3, fontWeight: 700 },
-  h4: { fontSize: '1.5rem', lineHeight: 1.35, fontWeight: 600 },
+  h1: typography.h1,
+  h2: typography.h2,
+  h3: typography.h3,
+  h4: typography.h4,
   h5: { fontSize: '1.25rem', lineHeight: 1.4, fontWeight: 600 },
   h6: { fontSize: '1.125rem', lineHeight: 1.45, fontWeight: 600 },
-  subtitle1: { fontSize: '1rem', lineHeight: 1.5, fontWeight: 500 },
-  subtitle2: { fontSize: '0.875rem', lineHeight: 1.5, fontWeight: 500 },
-  body1: { fontSize: '1rem', lineHeight: 1.7 },
-  body2: { fontSize: '0.875rem', lineHeight: 1.6 },
-  caption: { fontSize: '0.75rem', lineHeight: 1.4 },
-  overline: { fontSize: '0.75rem', lineHeight: 1.5, textTransform: 'uppercase' },
+  subtitle1: typography.bodyDefault,
+  subtitle2: typography.labelDefault,
+  bodyLarge: typography.bodyLarge,
+  'body-large': typography.bodyLarge,
+  body1: typography.bodyDefault,
+  body2: typography.labelDefault,
+  caption: typography.labelDefault,
+  overline: { ...typography.labelDefault, textTransform: 'uppercase' },
 };
 
 const variantTags: Record<string, keyof React.JSX.IntrinsicElements & string> = {
@@ -235,7 +215,7 @@ export function Typography({
     fontWeight,
     ...typographyVariants[variant],
   };
-  if (color) baseStyle.color = styleColors[color] ?? color;
+  if (color) baseStyle.color = color;
   return React.createElement(
     Box,
     {
@@ -302,18 +282,20 @@ export function Button({
                     color === 'inherit'
                       ? 'inherit'
                       : color === 'error'
-                        ? themeColors.error
-                        : themeColors.teal,
+                        ? 'var(--status-alert-default)'
+                        : 'var(--action-primary-default)',
                   backgroundColor: 'transparent',
                   boxShadow: 'inset 0 0 0 1px currentColor',
-                  ':hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' },
+                  ':hover': {
+                    backgroundColor: 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
+                  },
                 }
               : color === 'inherit'
                 ? { color: 'inherit', backgroundColor: 'transparent' }
                 : {}),
             ':disabled': {
-              color: themeColors.disabledText,
-              backgroundColor: themeColors.disabledSurface,
+              color: 'var(--text-disabled)',
+              backgroundColor: 'var(--action-disabled-bg)',
               opacity: 1,
               cursor: 'not-allowed',
             },
@@ -374,32 +356,38 @@ export function TextField({
       }}
     >
       {label && (
-        <Box sx={{ display: 'block', mb: 0.5, fontSize: '0.875rem', fontWeight: 500 }}>{label}</Box>
+        <Typography component='span' variant='subtitle2' sx={{ display: 'block', mb: 0.5 }}>
+          {label}
+        </Typography>
       )}
       <BaseInput
         {...props}
         {...inputProps}
         overrides={{
-          Root: { style: { width: '100%', paddingRight: 0, backgroundColor: themeColors.surface } },
+          Root: {
+            style: { width: '100%', paddingRight: 0, backgroundColor: 'var(--surface-default)' },
+          },
           InputContainer: {
             style: {
               borderRadius: radii.control,
-              backgroundColor: themeColors.surface,
-              borderColor: themeColors.inputBorder,
-              ':focus-within': { borderColor: themeColors.focus, borderWidth: '2px' },
+              backgroundColor: 'var(--surface-default)',
+              borderColor: 'var(--border-strong)',
+              ':focus-within': { borderColor: 'var(--border-focus)', borderWidth: '2px' },
             },
           },
           Input: {
             style: {
               fontFamily: 'inherit',
-              color: themeColors.black,
-              backgroundColor: themeColors.surface,
+              color: 'var(--text-primary)',
+              backgroundColor: 'var(--surface-default)',
             },
           },
         }}
       />
       {helperText && (
-        <Box sx={{ mt: 0.5, fontSize: '0.75rem', color: 'text.secondary' }}>{helperText}</Box>
+        <Typography variant='subtitle2' sx={{ mt: 0.5, color: 'var(--text-primary)' }}>
+          {helperText}
+        </Typography>
       )}
     </Box>
   );
@@ -411,8 +399,8 @@ export function Paper({ sx, elevation: _elevation, variant: _variant, ...props }
   return (
     <Box
       sx={{
-        backgroundColor: 'background.paper',
-        border: `1px solid ${themeColors.border}`,
+        backgroundColor: 'var(--surface-default)',
+        border: '1px solid var(--border-default)',
         borderRadius: radii.card,
         ...sx,
       }}
@@ -441,7 +429,7 @@ export function Link({
     <Box
       component={component}
       sx={{
-        color: styleColors[color ?? 'text.primary'] ?? color ?? themeColors.black,
+        color: color ?? 'var(--text-primary)',
         textDecoration:
           underline === 'none' ? 'none' : underline === 'always' ? 'underline' : 'none',
         cursor: 'pointer',
@@ -473,10 +461,13 @@ type AlertProps = BoxProps & {
 
 export function Alert({ severity = 'info', action, sx, children, ...props }: AlertProps) {
   const palette = {
-    error: { color: themeColors.errorText, backgroundColor: themeColors.errorSurface },
-    success: { color: themeColors.success, backgroundColor: themeColors.successSurface },
-    warning: { color: themeColors.warning, backgroundColor: themeColors.warningSurface },
-    info: { color: themeColors.info, backgroundColor: themeColors.infoSurface },
+    error: { color: 'var(--status-alert-text)', backgroundColor: 'var(--status-alert-bg)' },
+    success: {
+      color: 'var(--status-success-default)',
+      backgroundColor: 'var(--status-success-bg)',
+    },
+    warning: { color: 'var(--status-warning-text)', backgroundColor: 'var(--status-warning-bg)' },
+    info: { color: 'var(--primary-600)', backgroundColor: 'var(--primary-50)' },
   }[severity];
   return (
     <Box
@@ -521,7 +512,7 @@ export function LinearProgress({ value = 0, sx }: ProgressProps) {
       aria-valuenow={value}
       sx={{
         height: '6px',
-        backgroundColor: themeColors.disabledSurface,
+        backgroundColor: 'var(--action-disabled-bg)',
         borderRadius: radii.pill,
         overflow: 'hidden',
         ...sx,
@@ -531,7 +522,7 @@ export function LinearProgress({ value = 0, sx }: ProgressProps) {
         sx={{
           height: '100%',
           width: `${Math.min(100, Math.max(0, value))}%`,
-          backgroundColor: themeColors.black,
+          backgroundColor: 'var(--text-primary)',
         }}
       />
     </Box>
@@ -540,8 +531,75 @@ export function LinearProgress({ value = 0, sx }: ProgressProps) {
 
 type CheckboxProps = React.ComponentProps<typeof BaseCheckbox>;
 
-export function Checkbox(props: CheckboxProps) {
-  return <BaseCheckbox {...props} />;
+type CheckboxCheckmarkStyleProps = {
+  $checked: boolean;
+  $disabled: boolean;
+  $error: boolean;
+  $isIndeterminate: boolean;
+  $theme: {
+    colors: {
+      tickMarkFill: string;
+      tickMarkFillDisabled: string;
+      tickMarkFillError: string;
+    };
+  };
+};
+
+function checkboxCheckmarkStyle({
+  $checked,
+  $disabled,
+  $error,
+  $isIndeterminate,
+  $theme,
+}: CheckboxCheckmarkStyleProps): StyleObject {
+  const markColor = $disabled
+    ? $theme.colors.tickMarkFillDisabled
+    : $error
+      ? $theme.colors.tickMarkFillError
+      : $theme.colors.tickMarkFill;
+
+  return {
+    backgroundImage: 'none',
+    position: 'relative',
+    ':after': {
+      content: $checked || $isIndeterminate ? '""' : 'none',
+      position: 'absolute',
+      width: $isIndeterminate ? '8px' : '5px',
+      height: $isIndeterminate ? '0' : '9px',
+      top: '50%',
+      left: '50%',
+      borderRight: $isIndeterminate ? 'none' : `2px solid ${markColor}`,
+      borderBottom: `2px solid ${markColor}`,
+      transform: $isIndeterminate ? 'translate(-50%, -50%)' : 'translate(-50%, -65%) rotate(45deg)',
+      boxSizing: 'border-box',
+    },
+  };
+}
+
+export function Checkbox({ overrides, ...props }: CheckboxProps) {
+  return (
+    <BaseCheckbox
+      {...props}
+      overrides={mergeOverrides(
+        {
+          Root: {
+            style: () => ({
+              display: 'flex',
+              alignItems: 'center',
+            }),
+          },
+          Checkmark: {
+            style: (params: CheckboxCheckmarkStyleProps) => ({
+              ...checkboxCheckmarkStyle(params),
+              left: 0,
+              top: 0,
+            }),
+          },
+        },
+        overrides
+      )}
+    />
+  );
 }
 
 type RadioProps = React.ComponentProps<typeof BaseRadio>;
@@ -594,7 +652,9 @@ export function FormControlLabel({ control, label, value, sx }: FormControlLabel
     ? React.cloneElement(control, { children: label, ...(value === undefined ? {} : { value }) })
     : control;
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer', ...sx }}>
+    <Box
+      sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer', my: '6px', ...sx }}
+    >
       {labeledControl}
     </Box>
   );
@@ -620,13 +680,13 @@ export function Chip({ label, color = 'primary' }: ChipProps) {
         px: 1.25,
         py: 0.25,
         borderRadius: radii.pill,
-        border: `1px solid ${themeColors.lightBorder}`,
+        border: '1px solid var(--border-default)',
         color:
           color === 'primary'
-            ? 'text.primary'
+            ? 'var(--text-primary)'
             : color === 'success'
-              ? themeColors.success
-              : 'text.secondary',
+              ? 'var(--status-success-default)'
+              : 'var(--text-secondary)',
         fontSize: '0.75rem',
       }}
     >
@@ -644,7 +704,7 @@ export function Avatar({ children, sx }: AvatarProps) {
         width: 48,
         height: 48,
         borderRadius: '50%',
-        backgroundColor: themeColors.mutedSurface,
+        backgroundColor: 'var(--neutral-100)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -661,7 +721,7 @@ export function Divider({ sx }: { sx?: SxProp }) {
   return (
     <Block
       as='hr'
-      $style={{ border: 0, borderTop: `1px solid ${themeColors.border}`, ...toStyle(sx) }}
+      $style={{ border: 0, borderTop: '1px solid var(--border-default)', ...toStyle(sx) }}
     />
   );
 }
@@ -695,7 +755,7 @@ export function ListItem({
         display: 'flex',
         alignItems: 'center',
         p: disablePadding ? 0 : 1,
-        borderBottom: divider ? `1px solid ${themeColors.border}` : undefined,
+        borderBottom: divider ? '1px solid var(--border-default)' : undefined,
         ...sx,
       }}
       {...props}
@@ -722,7 +782,7 @@ export function ListItemButton({
         textAlign: 'left',
         px: 2,
         py: 1.5,
-        backgroundColor: selected ? themeColors.selectedSurface : 'transparent',
+        backgroundColor: selected ? 'var(--action-primary-subtle)' : 'transparent',
       }}
     >
       {children}
@@ -741,7 +801,9 @@ export function ListItemText({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
       <Box>{primary}</Box>
-      {secondary && <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{secondary}</Box>}
+      {secondary && (
+        <Box sx={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>{secondary}</Box>
+      )}
     </Box>
   );
 }
@@ -777,8 +839,8 @@ export function Dialog({
           boxSizing: 'border-box',
           p: 3,
           borderRadius: radii.card,
-          backgroundColor: themeColors.surface,
-          boxShadow: '0 12px 40px rgba(0,0,0,0.2)',
+          backgroundColor: 'var(--surface-default)',
+          boxShadow: '0 12px 40px color-mix(in srgb, var(--neutral-950) 20%, transparent)',
           ...sx,
         }}
       >
@@ -802,7 +864,7 @@ export function DialogContent({ children }: { children?: React.ReactNode }) {
 
 export function DialogContentText({ children, sx }: BoxProps) {
   return (
-    <Typography variant='body2' sx={{ color: 'text.secondary', ...sx }}>
+    <Typography variant='body2' sx={{ color: 'var(--text-secondary)', ...sx }}>
       {children}
     </Typography>
   );

@@ -194,14 +194,14 @@ export default function MapPage() {
           display: 'flex',
           alignItems: 'center',
           gap: 1,
-          backgroundColor: '#fff',
-          border: '1px solid #1A1A1A',
+          backgroundColor: 'var(--surface-default)',
+          border: '1px solid var(--text-primary)',
           borderRadius: '9999px',
           px: 1.5,
           height: '44px',
           maxWidth: '600px',
           mx: 'auto',
-          boxShadow: '0 1px 6px rgba(0,0,0,0.15)',
+          boxShadow: '0 1px 6px color-mix(in srgb, var(--neutral-950) 15%, transparent)',
         }}
       >
         <span className='material-symbols-outlined' aria-hidden='true' style={{ fontSize: 22 }}>
@@ -216,6 +216,7 @@ export default function MapPage() {
             fontSize: '1rem',
             fontFamily: 'inherit',
             backgroundColor: 'transparent',
+            '::placeholder': { color: 'var(--text-tertiary)', opacity: 1 },
           })}
           type='search'
           aria-label='ZIP code or address'

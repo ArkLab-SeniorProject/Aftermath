@@ -18,7 +18,7 @@ export function Loading({ text = 'Loading...' }: LoadingProps) {
       }}
     >
       <CircularProgress />
-      <Typography color='text.secondary'>{text}</Typography>
+      <Typography color='var(--text-secondary)'>{text}</Typography>
     </Box>
   );
 }

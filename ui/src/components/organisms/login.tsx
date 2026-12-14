@@ -90,7 +90,7 @@ export function LoginContent() {
       <Typography variant='h4' component='h1' sx={{ fontWeight: 700, mb: 1 }}>
         Sign-in your account.
       </Typography>
-      <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
+      <Typography variant='body2' color='var(--text-secondary)' sx={{ mb: 3 }}>
         Enter your email and password to see your plan.
       </Typography>
 
@@ -151,7 +151,7 @@ export function LoginContent() {
           variant='body2'
           underline='always'
           onClick={() => navigate('/forgot-password')}
-          sx={{ color: 'text.primary', fontWeight: 500 }}
+          sx={{ color: 'var(--text-primary)', fontWeight: 500 }}
         >
           Forgot your password?
         </Link>
@@ -166,7 +166,7 @@ export function LoginContent() {
           variant='body2'
           underline='always'
           onClick={() => navigate('/')}
-          sx={{ color: 'text.primary', fontWeight: 600 }}
+          sx={{ color: 'var(--text-primary)', fontWeight: 600 }}
         >
           Choose a plan to get started.
         </Link>
