@@ -15,8 +15,7 @@ import {
   Typography,
 } from '../../components/base-web';
 import { QuestionBlock, StepDots } from '../../components/molecules/quiz';
-import type { RecoveryQuizAnswers } from '../recovery/quiz';
-import { situationToQuizAnswers } from '../../lib/situation-utils';
+import { ProfilePageShell } from '../../components/profile';
 import {
   CreateSituationDocument,
   type CreateSituationInput,
@@ -33,7 +32,8 @@ import {
   type UpdateSituationMutationVariables,
 } from '../../generated';
 import { apolloClient } from '../../lib/apollo-client';
-import { ProfilePageShell } from '../../components/profile';
+import { situationToQuizAnswers } from '../../lib/situation-utils';
+import type { RecoveryQuizAnswers } from '../recovery/quiz';
 import {
   helpDetailOptions,
   helpTypeOptions,
@@ -121,7 +121,7 @@ const EMPTY_ANSWERS: AnswerState = {
   helpDetails: [],
   insurance: [],
   homeStatus: '',
-  primaryResidence: true,
+  primaryResidence: false,
   household: [],
 };
 
@@ -395,7 +395,11 @@ export default function EditSituationPage() {
           <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
             <StepDots current={step} total={STEP_COUNT} />
           </Box>
-          <Typography variant='body2' color='text.secondary' sx={{ mb: 2, textAlign: 'center' }}>
+          <Typography
+            variant='body2'
+            color='var(--text-secondary)'
+            sx={{ mb: 2, textAlign: 'center' }}
+          >
             Question {step + 1} of {STEP_COUNT}
           </Typography>
 
@@ -537,7 +541,7 @@ export default function EditSituationPage() {
               hint='These follow-up questions depend on the help you selected.'
             >
               {answers.helpTypes.includes('unsure') ? (
-                <Typography variant='body2' color='text.secondary'>
+                <Typography variant='body2' color='var(--text-secondary)'>
                   We’ll start with general recovery guidance.
                 </Typography>
               ) : (
@@ -678,24 +682,43 @@ export default function EditSituationPage() {
           {step === 6 && (
             <QuestionBlock title="Who's in your home?" hint='Select all that apply.'>
               <FormGroup>
-                {householdOptions.map((option) => (
-                  <FormControlLabel
-                    key={option.value}
-                    control={
-                      <Checkbox
-                        checked={answers.household.includes(option.value)}
-                        onChange={() =>
-                          setAnswers((current) => ({
-                            ...current,
-                            household: toggle(current.household, option.value),
-                          }))
-                        }
-                      />
-                    }
-                    label={option.label}
-                    sx={{ mb: 0.5 }}
-                  />
-                ))}
+                {householdOptions.map((option) => {
+                  const justMe = answers.household.includes('just_me');
+                  const alwaysEnabled = ['just_me', 'access_needs', 'pets'];
+                  const disabled = justMe && !alwaysEnabled.includes(option.value);
+                  return (
+                    <FormControlLabel
+                      key={option.value}
+                      control={
+                        <Checkbox
+                          checked={answers.household.includes(option.value)}
+                          disabled={disabled}
+                          onChange={() => {
+                            if (option.value === 'just_me') {
+                              setAnswers((current) => {
+                                const wasJustMe = current.household.includes('just_me');
+                                if (wasJustMe) {
+                                  return { ...current, household: current.household.filter((v) => v !== 'just_me') };
+                                }
+                                return {
+                                  ...current,
+                                  household: ['just_me', ...current.household.filter((v) => ['access_needs', 'pets'].includes(v))],
+                                };
+                              });
+                            } else {
+                              setAnswers((current) => ({
+                                ...current,
+                                household: toggle(current.household, option.value),
+                              }));
+                            }
+                          }}
+                        />
+                      }
+                      label={option.label}
+                      sx={{ mb: 0.5 }}
+                    />
+                  );
+                })}
               </FormGroup>
             </QuestionBlock>
           )}

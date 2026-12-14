@@ -163,7 +163,7 @@ export default function ProfileSituationPage() {
           <Typography variant='subtitle1' fontWeight={700} gutterBottom>
             No situation saved yet
           </Typography>
-          <Typography variant='body2' color='text.secondary' sx={{ mb: 2 }}>
+          <Typography variant='body2' color='var(--text-secondary)' sx={{ mb: 2 }}>
             Complete the recovery quiz to tell us about your situation.
           </Typography>
           <Button variant='contained' onClick={() => navigate('/profile/situation/edit')}>
@@ -247,7 +247,7 @@ export default function ProfileSituationPage() {
           </Button>
           {!user && (
             <Paper sx={{ p: 2, mt: 2 }}>
-              <Typography variant='body2' color='text.secondary'>
+              <Typography variant='body2' color='var(--text-secondary)'>
                 Changes are saved on this device. Create an account to keep your progress across
                 devices.
               </Typography>

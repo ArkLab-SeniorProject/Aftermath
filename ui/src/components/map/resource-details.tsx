@@ -74,10 +74,10 @@ export function ResourceDetails({ resource, onClose }: ResourceDetailsProps) {
         borderLeftWidth: 0,
         borderTopLeftRadius: '24px',
         borderTopRightRadius: '24px',
-        backgroundColor: '#fff',
-        color: '#1A1A1A',
+        backgroundColor: 'var(--surface-default)',
+        color: 'var(--text-primary)',
         overflowY: 'auto',
-        '::backdrop': { backgroundColor: 'rgba(0, 0, 0, 0.45)' },
+        '::backdrop': { backgroundColor: 'var(--surface-overlay)' },
       })}
     >
       {/* the padding lives on this wrapper so clicks on it don't count as backdrop clicks */}
@@ -120,7 +120,7 @@ export function ResourceDetails({ resource, onClose }: ResourceDetailsProps) {
               background: 'transparent',
               padding: 4,
               cursor: 'pointer',
-              color: '#1A1A1A',
+              color: 'var(--text-primary)',
               display: 'flex',
             }}
           >
@@ -133,7 +133,7 @@ export function ResourceDetails({ resource, onClose }: ResourceDetailsProps) {
         <DetailRow label='Address'>
           {resource.address ?? 'Not listed'}
           <br />
-          <Typography variant='caption' color='text.secondary'>
+          <Typography variant='caption' color='var(--text-secondary)'>
             {formatDistance(resource.distanceMeters)} away
           </Typography>
         </DetailRow>
@@ -192,7 +192,7 @@ export function ResourceDetails({ resource, onClose }: ResourceDetailsProps) {
           </Button>
         </Box>
 
-        <Typography variant='caption' color='text.secondary' component='p' sx={{ mt: 2 }}>
+        <Typography variant='caption' color='var(--text-secondary)' component='p' sx={{ mt: 2 }}>
           Info from OpenStreetMap contributors and may be out of date.
         </Typography>
       </Box>
@@ -202,8 +202,8 @@ export function ResourceDetails({ resource, onClose }: ResourceDetailsProps) {
 
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Box sx={{ borderBottom: '1px solid #E0E0E0', py: 1.25 }}>
-      <Typography variant='caption' color='text.secondary' component='p'>
+    <Box sx={{ borderBottom: '1px solid var(--border-default)', py: 1.25 }}>
+      <Typography variant='caption' color='var(--text-secondary)' component='p'>
         {label}
       </Typography>
       <Typography variant='body2' component='div'>

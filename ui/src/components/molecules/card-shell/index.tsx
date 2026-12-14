@@ -1,12 +1,6 @@
 import type { ReactNode } from 'react';
+import { cardShellMaxWidth, cardShellRadius, cardShellShadow, heroPattern } from '../../../theme';
 import { Box } from '../../base-web';
-import {
-  cardShellMaxWidth,
-  cardShellRadius,
-  cardShellShadow,
-  colors,
-  heroPattern,
-} from '../../../theme';
 
 export interface CardShellProps {
   children: ReactNode;
@@ -35,7 +29,7 @@ export function CardShell({
         minHeight: '100dvh',
         display: 'flex',
         flexDirection: 'column',
-        bgcolor: colors.paleBlue,
+        bgcolor: 'var(--action-primary-subtle)',
         backgroundImage: heroPattern,
         ...(backgroundFixed ? { backgroundAttachment: 'fixed' } : {}),
         ...(bottomInset ? { mb: `-${bottomInset}px` } : {}),
@@ -63,7 +57,7 @@ export function CardShell({
           position: 'relative',
           mt: cardOverlap,
           borderRadius: cardShellRadius,
-          bgcolor: 'background.paper',
+          bgcolor: 'var(--surface-default)',
           zIndex: 1,
           flex: 1,
           display: 'flex',

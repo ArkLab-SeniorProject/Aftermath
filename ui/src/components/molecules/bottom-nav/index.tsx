@@ -27,13 +27,14 @@ export function BottomNav() {
         display: 'flex',
         justifyContent: 'space-around',
         alignItems: 'center',
-        backgroundColor: '#fff',
+        backgroundColor: 'var(--surface-default)',
         borderRadius: '9999px',
         height: '64px',
         px: 1.5,
         width: 'calc(100% - 32px)',
         maxWidth: '420px',
-        boxShadow: '0 2px 20px rgba(0,0,0,0.08), 0 0 1px rgba(0,0,0,0.06)',
+        boxShadow:
+          '0 2px 20px color-mix(in srgb, var(--neutral-950) 8%, transparent), 0 0 1px color-mix(in srgb, var(--neutral-950) 6%, transparent)',
       }}
     >
       {NAV_ITEMS.map((item) => {
@@ -65,9 +66,9 @@ export function BottomNav() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '1px',
-                backgroundColor: isActive ? '#f0f0f0' : 'transparent',
+                backgroundColor: isActive ? 'var(--neutral-100)' : 'transparent',
                 transition: 'background-color 0.15s ease',
-                color: isActive ? '#1a1a1a' : '#999',
+                color: isActive ? 'var(--text-primary)' : 'var(--text-tertiary)',
                 fontSize: '0.55rem',
                 fontWeight: isActive ? 600 : 400,
                 textAlign: 'center',

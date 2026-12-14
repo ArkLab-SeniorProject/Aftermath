@@ -12,7 +12,7 @@ import {
   Paper,
   Typography,
 } from '../../components/base-web';
-import { CONTENT_MAX_WIDTH, colors, heroPattern, radii } from '../../theme';
+import { CONTENT_MAX_WIDTH, heroPattern, radii } from '../../theme';
 
 function getGuestDisplayName() {
   for (const key of ['preparedness_quiz_answers', 'recovery_quiz_answers']) {
@@ -50,7 +50,7 @@ export default function ProfilePage() {
         minHeight: '100dvh',
         display: 'flex',
         flexDirection: 'column',
-        bgcolor: colors.paleBlue,
+        bgcolor: 'var(--action-primary-subtle)',
         backgroundImage: heroPattern,
         backgroundAttachment: 'fixed',
         mb: '-72px',
@@ -70,7 +70,7 @@ export default function ProfilePage() {
         >
           <Typography
             variant='overline'
-            sx={{ display: 'block', fontWeight: 500, color: colors.black, mb: 0.5 }}
+            sx={{ display: 'block', fontWeight: 500, color: 'var(--text-primary)', mb: 0.5 }}
           >
             Hello, {displayName}
           </Typography>
@@ -80,7 +80,7 @@ export default function ProfilePage() {
         </Box>
       </Box>
 
-      <Box sx={{ flex: 1, width: '100%', bgcolor: 'background.paper' }}>
+      <Box sx={{ flex: 1, width: '100%', bgcolor: 'var(--surface-default)' }}>
         <Box
           sx={{
             maxWidth: CONTENT_MAX_WIDTH,
@@ -109,15 +109,15 @@ export default function ProfilePage() {
               sx={{
                 p: 3,
                 mb: 1,
-                color: colors.white,
-                bgcolor: colors.teal,
+                color: 'var(--action-primary-on)',
+                bgcolor: 'var(--action-primary-default)',
                 borderRadius: radii.card,
               }}
             >
               <Typography variant='h6' fontWeight={700} gutterBottom>
                 Save your progress
               </Typography>
-              <Typography variant='body2' sx={{ mb: 1.5, color: 'rgba(255,255,255,0.82)' }}>
+              <Typography variant='body2' sx={{ mb: 1.5, color: 'var(--text-inverse-secondary)' }}>
                 Create a free account to keep your questionnaire answers, guides, and progress, and
                 pick up where you left off on any device.
               </Typography>
@@ -127,16 +127,16 @@ export default function ProfilePage() {
                 sx={{
                   py: 1.25,
                   borderRadius: radii.pill,
-                  bgcolor: colors.white,
-                  color: colors.black,
-                  '&:hover': { bgcolor: colors.paleBlue },
+                  bgcolor: 'var(--neutral-50)',
+                  color: 'var(--text-primary)',
+                  '&:hover': { bgcolor: 'var(--action-primary-subtle)' },
                 }}
               >
                 Create an account
               </Button>
               <Typography
                 variant='body2'
-                sx={{ mt: 1.5, textAlign: 'center', color: 'rgba(255,255,255,0.9)' }}
+                sx={{ mt: 1.5, textAlign: 'center', color: 'var(--text-inverse-primary)' }}
               >
                 Already have an account?{' '}
                 <Button
@@ -178,7 +178,12 @@ export default function ProfilePage() {
           </Box>
 
           <Box sx={{ mt: 2 }}>
-            <Typography variant='h5' fontWeight={700} color='primary.main' gutterBottom>
+            <Typography
+              variant='h5'
+              fontWeight={700}
+              color='var(--action-primary-default)'
+              gutterBottom
+            >
               About Aftermath
             </Typography>
             <AboutLink
@@ -200,7 +205,7 @@ export default function ProfilePage() {
               <Button
                 fullWidth
                 onClick={() => setLogoutDialogOpen(true)}
-                sx={{ mt: 3, backgroundColor: colors.teal, py: 1.25 }}
+                sx={{ mt: 3, backgroundColor: 'var(--action-primary-default)', py: 1.25 }}
               >
                 Logout
               </Button>
@@ -212,7 +217,7 @@ export default function ProfilePage() {
                 size='min(360px, calc(100vw - 32px))'
                 sx={{
                   p: 2,
-                  border: `4px solid ${colors.teal}`,
+                  border: '4px solid var(--action-primary-default)',
                   borderRadius: radii.control,
                   boxShadow: 'none',
                 }}
@@ -268,21 +273,21 @@ function ProfileNavigationCard({
         gap: 1.5,
         p: 2,
         mb: 1,
-        color: colors.black,
-        backgroundColor: colors.paleBlue,
-        border: '1px solid #7CC5E9',
+        color: 'var(--text-primary)',
+        backgroundColor: 'var(--action-primary-subtle)',
+        border: '1px solid var(--primary-200)',
         borderRadius: radii.card,
         textAlign: 'left',
         cursor: 'pointer',
         fontFamily: 'inherit',
-        '&:hover': { backgroundColor: '#E1F0F6' },
+        '&:hover': { backgroundColor: 'var(--action-primary-subtle)' },
       }}
     >
       <Box sx={{ flex: 1 }}>
         <Typography variant='subtitle1' fontWeight={700}>
           {title}
         </Typography>
-        <Typography variant='body2' sx={{ color: colors.mediumGray }}>
+        <Typography variant='body2' sx={{ color: 'var(--text-tertiary)' }}>
           {description}
         </Typography>
       </Box>
@@ -323,9 +328,9 @@ function AboutLink({
         p: 0,
         py: 1,
         border: 0,
-        borderBottom: `1px solid ${colors.border}`,
+        borderBottom: '1px solid var(--border-default)',
         background: 'transparent',
-        color: colors.black,
+        color: 'var(--text-primary)',
         font: 'inherit',
         textAlign: 'left',
         cursor: 'pointer',

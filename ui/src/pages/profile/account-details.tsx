@@ -26,7 +26,6 @@ import {
 } from '../../generated';
 import { apolloClient } from '../../lib/apollo-client';
 import { quizAnswersToInput, situationToQuizAnswers } from '../../lib/situation-utils';
-import { colors } from '../../theme';
 import { useSituationRecord } from './data';
 import { ProfileNotice, ProfilePageShell, SignInToEdit } from '../../components/profile';
 
@@ -286,7 +285,7 @@ export default function AccountDetailsPage() {
               type='submit'
               fullWidth
               disabled={submitting || situationLoading}
-              sx={{ mt: 'auto', backgroundColor: colors.teal, py: 1.25 }}
+              sx={{ mt: 'auto', backgroundColor: 'var(--action-primary-default)', py: 1.25 }}
             >
               {submitting ? (
                 <CircularProgress size={20} aria-label='Saving account details' />
@@ -326,7 +325,7 @@ function AccountFieldRow({
 }) {
   return (
     <Box>
-      <Typography variant='body2' fontWeight={500} sx={{ mb: 0.5, color: colors.black }}>
+      <Typography variant='body2' fontWeight={500} sx={{ mb: 0.5, color: 'var(--text-primary)' }}>
         {label}
       </Typography>
       <Box sx={{ position: 'relative' }}>
@@ -355,7 +354,7 @@ function AccountFieldRow({
             transform: 'translateY(-50%)',
             width: 32,
             height: 32,
-            color: colors.mediumGray,
+            color: 'var(--text-tertiary)',
           }}
         >
           <EditOutlined sx={{ fontSize: 16 }} />

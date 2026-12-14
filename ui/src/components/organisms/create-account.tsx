@@ -164,7 +164,7 @@ export function CreateAccountContent() {
       <Typography variant='h4' component='h1' sx={{ fontWeight: 700, mb: 1 }}>
         Create your account.
       </Typography>
-      <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
+      <Typography variant='body2' color='var(--text-secondary)' sx={{ mb: 3 }}>
         Get started with your recovery guide.
       </Typography>
 
@@ -255,7 +255,7 @@ export function CreateAccountContent() {
           variant='body2'
           underline='always'
           onClick={() => navigate('/login')}
-          sx={{ color: 'text.primary', fontWeight: 600 }}
+          sx={{ color: 'var(--text-primary)', fontWeight: 600 }}
         >
           Sign in
         </Link>
