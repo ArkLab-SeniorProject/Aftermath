@@ -125,6 +125,13 @@ const EMPTY_ANSWERS: AnswerState = {
   household: [],
 };
 
+const JUST_ME_COMPATIBLE = ['just_me', 'access_needs', 'pets', 'older', 'medical_needs'];
+
+function normalizeHousehold(household: string[]): string[] {
+  if (!household.includes('just_me')) return household;
+  return household.filter((v) => JUST_ME_COMPATIBLE.includes(v));
+}
+
 function optionLabel(value: string) {
   return helpDetailOptions.find(([option]) => option === value)?.[1] ?? value;
 }
@@ -176,7 +183,7 @@ export default function EditSituationPage() {
       insurance: restored.insurance,
       homeStatus: restored.homeStatus,
       primaryResidence: restored.primaryResidence,
-      household: restored.household,
+      household: normalizeHousehold(restored.household),
     });
   }, [loading, situation]);
 
@@ -684,7 +691,7 @@ export default function EditSituationPage() {
               <FormGroup>
                 {householdOptions.map((option) => {
                   const justMe = answers.household.includes('just_me');
-                  const alwaysEnabled = ['just_me', 'access_needs', 'pets'];
+                  const alwaysEnabled = JUST_ME_COMPATIBLE;
                   const disabled = justMe && !alwaysEnabled.includes(option.value);
                   return (
                     <FormControlLabel
@@ -705,12 +712,10 @@ export default function EditSituationPage() {
                                 }
                                 return {
                                   ...current,
-                                  household: [
+                                  household: normalizeHousehold([
                                     'just_me',
-                                    ...current.household.filter((v) =>
-                                      ['access_needs', 'pets'].includes(v)
-                                    ),
-                                  ],
+                                    ...current.household,
+                                  ]),
                                 };
                               });
                             } else {

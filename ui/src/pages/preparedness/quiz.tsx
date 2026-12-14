@@ -55,6 +55,13 @@ const HOUSEHOLD_OPTIONS = [
   ['prefer_not', 'Prefer not to say'],
 ] as const;
 
+const JUST_ME_COMPATIBLE = ['just_me', 'access_needs', 'pets', 'older', 'medical_needs'];
+
+function normalizeHousehold(household: string[]): string[] {
+  if (!household.includes('just_me')) return household;
+  return household.filter((v) => JUST_ME_COMPATIBLE.includes(v));
+}
+
 const RECOVERY_STORAGE_KEY = 'recovery_quiz_answers';
 const PREPAREDNESS_STORAGE_KEY = 'preparedness_quiz_answers';
 const QUESTION_COUNT = 4;
@@ -152,15 +159,17 @@ function readLocalAnswers(): PreparednessAnswers {
     home:
       (typeof recovery?.homeStatus === 'string' && recovery.homeStatus) ||
       (typeof preparedness?.home === 'string' ? preparedness.home : ''),
-    household: Array.isArray(rawHousehold)
-      ? rawHousehold.filter((value): value is string => typeof value === 'string')
-      : [],
+    household: normalizeHousehold(
+      Array.isArray(rawHousehold)
+        ? rawHousehold.filter((value): value is string => typeof value === 'string')
+        : []
+    ),
     primaryResidence:
       typeof recovery?.primaryResidence === 'boolean'
         ? recovery.primaryResidence
         : typeof preparedness?.primaryResidence === 'boolean'
           ? preparedness.primaryResidence
-          : true,
+          : false,
     name:
       (typeof recovery?.name === 'string' && recovery.name) ||
       (typeof preparedness?.name === 'string' ? preparedness.name : ''),
@@ -377,7 +386,7 @@ export default function PreparednessQuiz() {
     setSaveError(null);
     try {
       await persistAnswers();
-      navigate('/preparedness/checklist');
+      navigate('/preparedness');
     } catch (error) {
       console.error('[PreparednessQuiz] failed to save answers:', error);
       setSaveError('We couldn’t save your answers. Please try again.');
@@ -507,7 +516,7 @@ export default function PreparednessQuiz() {
             <FormGroup>
               {HOUSEHOLD_OPTIONS.map(([value, label]) => {
                 const justMe = answers.household.includes('just_me');
-                const alwaysEnabled = ['just_me', 'access_needs', 'pets'];
+                const alwaysEnabled = JUST_ME_COMPATIBLE;
                 const disabled = justMe && !alwaysEnabled.includes(value);
                 return (
                   <FormControlLabel
@@ -528,12 +537,10 @@ export default function PreparednessQuiz() {
                               }
                               return {
                                 ...current,
-                                household: [
+                                household: normalizeHousehold([
                                   'just_me',
-                                  ...current.household.filter((v) =>
-                                    ['access_needs', 'pets'].includes(v)
-                                  ),
-                                ],
+                                  ...current.household,
+                                ]),
                               };
                             });
                           } else {

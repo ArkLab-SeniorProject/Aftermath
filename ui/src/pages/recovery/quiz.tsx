@@ -226,6 +226,13 @@ function normalizeHelpDetails(helpDetails: string[]): string[] {
   return normalized;
 }
 
+const JUST_ME_COMPATIBLE = ['just_me', 'access_needs', 'pets', 'older', 'medical_needs'];
+
+function normalizeHousehold(household: string[]): string[] {
+  if (!household.includes('just_me')) return household;
+  return household.filter((v) => JUST_ME_COMPATIBLE.includes(v));
+}
+
 export interface QuizLocation {
   zip?: string | null;
   city?: string | null;
@@ -290,9 +297,9 @@ function loadAnonDraft(): RecoveryQuizAnswers | null {
       helpTypes: stringArray(draft.helpTypes),
       helpDetails: normalizeHelpDetails(stringArray(draft.helpDetails)),
       insurance: stringArray(draft.insurance),
-      primaryResidence: typeof draft.primaryResidence === 'boolean' ? draft.primaryResidence : true,
+      primaryResidence: typeof draft.primaryResidence === 'boolean' ? draft.primaryResidence : false,
       homeStatus: typeof draft.homeStatus === 'string' ? draft.homeStatus : '',
-      household: stringArray(draft.household),
+      household: normalizeHousehold(stringArray(draft.household)),
       name: typeof draft.name === 'string' ? draft.name : '',
     };
   } catch {
@@ -958,7 +965,7 @@ export default function RecoveryQuiz() {
             <FormGroup>
               {HOUSEHOLD_OPTIONS.map((opt) => {
                 const justMe = answers.household.includes('just_me');
-                const alwaysEnabled = ['just_me', 'access_needs', 'pets'];
+                const alwaysEnabled = JUST_ME_COMPATIBLE;
                 const disabled = justMe && !alwaysEnabled.includes(opt.value);
                 return (
                   <FormControlLabel
@@ -979,12 +986,10 @@ export default function RecoveryQuiz() {
                               }
                               return {
                                 ...prev,
-                                household: [
+                                household: normalizeHousehold([
                                   'just_me',
-                                  ...prev.household.filter((v) =>
-                                    ['access_needs', 'pets'].includes(v)
-                                  ),
-                                ],
+                                  ...prev.household,
+                                ]),
                               };
                             });
                           } else {
