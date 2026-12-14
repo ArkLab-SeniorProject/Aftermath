@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
 import {
-  Alert,
   Box,
   Button,
   Checkbox,
@@ -23,9 +22,6 @@ import {
   type CreateSituationMutation,
   type CreateSituationMutationVariables,
   type DisasterOption,
-  GeocodeAddressDocument,
-  type GeocodeAddressQuery,
-  type GeocodeAddressQueryVariables,
   type GeocodeResult,
   GeocodeZipDocument,
   type GeocodeZipQuery,
@@ -405,11 +401,9 @@ export default function RecoveryQuiz() {
   const [situationId, setSituationId] = useState<string | null>(null);
 
   // Geocoder state
-  const [street, setStreet] = useState('');
   const [resolvedFor, setResolvedFor] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [locationNote, setLocationNote] = useState<string | null>(null);
 
   // FEMA disaster state
   const [disasterOptions, setDisasterOptions] = useState<DisasterChoice[]>([]);
@@ -520,39 +514,19 @@ export default function RecoveryQuiz() {
     };
   }, [location.state, user]);
 
-  // Geocode address/ZIP to get county FIPS codes
+  // Geocode ZIP to get county FIPS codes
   const resolveLocation = async (): Promise<boolean> => {
     const zip = answers.zipCode.trim();
-    const trimmedStreet = street.trim();
-    const key = `${trimmedStreet}|${zip}`;
-    if (resolvedFor === key && answers.location) return true;
+    if (resolvedFor === zip && answers.location) return true;
 
     setLocating(true);
     setLocationError(null);
-    setLocationNote(null);
     try {
-      let result: GeocodeResult | null = null;
-      if (trimmedStreet) {
-        const { data } = await apolloClient.query<
-          GeocodeAddressQuery,
-          GeocodeAddressQueryVariables
-        >({
-          query: GeocodeAddressDocument,
-          variables: { address: `${trimmedStreet}, ${zip}` },
-          fetchPolicy: 'network-only',
-        });
-        result = data?.geocodeAddress ?? null;
-        if (!result) {
-          setLocationNote("We couldn't match that street address, so we're using your ZIP code.");
-        }
-      }
-      if (!result) {
-        const { data } = await apolloClient.query<GeocodeZipQuery, GeocodeZipQueryVariables>({
-          query: GeocodeZipDocument,
-          variables: { zip },
-        });
-        result = data?.geocodeZip ?? null;
-      }
+      const { data } = await apolloClient.query<GeocodeZipQuery, GeocodeZipQueryVariables>({
+        query: GeocodeZipDocument,
+        variables: { zip },
+      });
+      const result = data?.geocodeZip ?? null;
       if (!result) {
         setLocationError("We couldn't find that ZIP code. Please check it and try again.");
         return false;
@@ -564,7 +538,7 @@ export default function RecoveryQuiz() {
         location,
         disaster: prev.location?.countyFips === location.countyFips ? prev.disaster : '',
       }));
-      setResolvedFor(key);
+      setResolvedFor(zip);
       return true;
     } catch (err) {
       console.error('[RecoveryQuiz] location lookup failed:', err);
@@ -662,7 +636,6 @@ export default function RecoveryQuiz() {
     }
   };
 
-
   if (loading) {
     return (
       <QuizCard>
@@ -674,7 +647,6 @@ export default function RecoveryQuiz() {
       </QuizCard>
     );
   }
-
 
   return (
     <QuizCard>
@@ -740,11 +712,6 @@ export default function RecoveryQuiz() {
             question='When did the disaster happen?'
             hint='A rough estimate is fine. Some deadlines depend on the date.'
           >
-            {locationNote && (
-              <Alert severity='info' sx={{ mb: 2, color: 'var(--text-primary)' }}>
-                {locationNote}
-              </Alert>
-            )}
             <RadioGroup
               value={answers.timeline}
               onChange={(e) =>
@@ -821,10 +788,7 @@ export default function RecoveryQuiz() {
                         {opt.label}
                       </Typography>
                       {'description' in opt && opt.description && (
-                        <Typography
-                          variant='body2'
-                          color='var(--text-secondary)'
-                        >
+                        <Typography variant='body2' color='var(--text-secondary)'>
                           {opt.description}
                         </Typography>
                       )}
@@ -960,10 +924,7 @@ export default function RecoveryQuiz() {
                         <Typography variant='body1' color='var(--text-primary)'>
                           {opt.label}
                         </Typography>
-                        <Typography
-                          variant='body2'
-                          color='var(--text-secondary)'
-                        >
+                        <Typography variant='body2' color='var(--text-secondary)'>
                           {opt.description}
                         </Typography>
                       </Box>
@@ -1011,11 +972,19 @@ export default function RecoveryQuiz() {
                             setAnswers((prev) => {
                               const wasJustMe = prev.household.includes('just_me');
                               if (wasJustMe) {
-                                return { ...prev, household: prev.household.filter((v) => v !== 'just_me') };
+                                return {
+                                  ...prev,
+                                  household: prev.household.filter((v) => v !== 'just_me'),
+                                };
                               }
                               return {
                                 ...prev,
-                                household: ['just_me', ...prev.household.filter((v) => ['access_needs', 'pets'].includes(v))],
+                                household: [
+                                  'just_me',
+                                  ...prev.household.filter((v) =>
+                                    ['access_needs', 'pets'].includes(v)
+                                  ),
+                                ],
                               };
                             });
                           } else {
@@ -1037,11 +1006,7 @@ export default function RecoveryQuiz() {
             question='What would you like us to call you?'
             hint='Sharing your first name or nickname is optional. This helps us tailor the website to you.'
           >
-            <Typography
-              variant='subtitle2'
-              color='var(--text-primary)'
-              sx={{ mb: 1 }}
-            >
+            <Typography variant='subtitle2' color='var(--text-primary)' sx={{ mb: 1 }}>
               Name or nickname
             </Typography>
             <TextField

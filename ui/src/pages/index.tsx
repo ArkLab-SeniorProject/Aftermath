@@ -65,7 +65,8 @@ export default function LandingPage() {
               fontSize: { xs: '0.95rem', md: '1.05rem' },
             }}
           >
-          Answer a few questions, and we'll guide you through insurance, housing, and aid, one step at a time.
+            Answer a few questions, and we'll guide you through insurance, housing, and aid, one
+            step at a time.
           </Typography>
           <Typography
             variant='body1'
@@ -75,7 +76,7 @@ export default function LandingPage() {
               fontSize: { xs: '0.95rem', md: '1.05rem' },
             }}
           >
-          You can also create a plan to get ready for a future disaster.
+            You can also create a plan to get ready for a future disaster.
           </Typography>
         </Box>
 

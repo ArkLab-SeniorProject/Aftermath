@@ -698,11 +698,19 @@ export default function EditSituationPage() {
                               setAnswers((current) => {
                                 const wasJustMe = current.household.includes('just_me');
                                 if (wasJustMe) {
-                                  return { ...current, household: current.household.filter((v) => v !== 'just_me') };
+                                  return {
+                                    ...current,
+                                    household: current.household.filter((v) => v !== 'just_me'),
+                                  };
                                 }
                                 return {
                                   ...current,
-                                  household: ['just_me', ...current.household.filter((v) => ['access_needs', 'pets'].includes(v))],
+                                  household: [
+                                    'just_me',
+                                    ...current.household.filter((v) =>
+                                      ['access_needs', 'pets'].includes(v)
+                                    ),
+                                  ],
                                 };
                               });
                             } else {

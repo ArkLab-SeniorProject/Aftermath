@@ -39,11 +39,7 @@ export function QuestionBlock({
 }) {
   return (
     <Box>
-      <Typography
-        variant='h4'
-        color='var(--text-primary)'
-        sx={{ mb: 1.5 }}
-      >
+      <Typography variant='h4' color='var(--text-primary)' sx={{ mb: 1.5 }}>
         {title}
       </Typography>
       {hint && (

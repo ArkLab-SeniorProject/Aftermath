@@ -589,7 +589,7 @@ export function Checkbox({ overrides, ...props }: CheckboxProps) {
             }),
           },
           Checkmark: {
-            style: (params: Record<string, unknown>) => ({
+            style: (params: CheckboxCheckmarkStyleProps) => ({
               ...checkboxCheckmarkStyle(params),
               left: 0,
               top: 0,
