@@ -537,10 +537,7 @@ export default function PreparednessQuiz() {
                               }
                               return {
                                 ...current,
-                                household: normalizeHousehold([
-                                  'just_me',
-                                  ...current.household,
-                                ]),
+                                household: normalizeHousehold(['just_me', ...current.household]),
                               };
                             });
                           } else {

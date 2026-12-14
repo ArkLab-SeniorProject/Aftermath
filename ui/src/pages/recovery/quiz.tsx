@@ -297,7 +297,8 @@ function loadAnonDraft(): RecoveryQuizAnswers | null {
       helpTypes: stringArray(draft.helpTypes),
       helpDetails: normalizeHelpDetails(stringArray(draft.helpDetails)),
       insurance: stringArray(draft.insurance),
-      primaryResidence: typeof draft.primaryResidence === 'boolean' ? draft.primaryResidence : false,
+      primaryResidence:
+        typeof draft.primaryResidence === 'boolean' ? draft.primaryResidence : false,
       homeStatus: typeof draft.homeStatus === 'string' ? draft.homeStatus : '',
       household: normalizeHousehold(stringArray(draft.household)),
       name: typeof draft.name === 'string' ? draft.name : '',
@@ -986,10 +987,7 @@ export default function RecoveryQuiz() {
                               }
                               return {
                                 ...prev,
-                                household: normalizeHousehold([
-                                  'just_me',
-                                  ...prev.household,
-                                ]),
+                                household: normalizeHousehold(['just_me', ...prev.household]),
                               };
                             });
                           } else {
