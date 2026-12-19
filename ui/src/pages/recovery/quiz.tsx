@@ -693,8 +693,9 @@ export default function RecoveryQuiz() {
                 autoComplete='postal-code'
                 fullWidth
                 error={!!locationError}
+                aria-describedby={locationError ? 'zip-error' : undefined}
               />
-              {locationError && <FieldError>{locationError}</FieldError>}
+              {locationError && <FieldError id='zip-error'>{locationError}</FieldError>}
             </Box>
           </StepWrapper>
         )}

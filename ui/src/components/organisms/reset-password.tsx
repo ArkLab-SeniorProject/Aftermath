@@ -155,9 +155,14 @@ export function ResetPasswordContent() {
               fullWidth
               disabled={loading}
               error={!!passwordError}
+              aria-describedby={passwordError ? 'password-error' : undefined}
               sx={{ mb: passwordError ? 0 : 2 }}
             />
-            {passwordError && <FieldError sx={{ mb: 2 }}>{passwordError}</FieldError>}
+            {passwordError && (
+              <FieldError id='password-error' sx={{ mb: 2 }}>
+                {passwordError}
+              </FieldError>
+            )}
 
             <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
               Confirm password:
@@ -175,9 +180,14 @@ export function ResetPasswordContent() {
               fullWidth
               disabled={loading}
               error={!!confirmPasswordError}
+              aria-describedby={confirmPasswordError ? 'confirm-password-error' : undefined}
               sx={{ mb: confirmPasswordError ? 0 : 3 }}
             />
-            {confirmPasswordError && <FieldError sx={{ mb: 3 }}>{confirmPasswordError}</FieldError>}
+            {confirmPasswordError && (
+              <FieldError id='confirm-password-error' sx={{ mb: 3 }}>
+                {confirmPasswordError}
+              </FieldError>
+            )}
 
             <Button
               type='submit'

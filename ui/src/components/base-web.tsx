@@ -910,10 +910,20 @@ export function DialogActions({ children, sx }: { children?: React.ReactNode; sx
   return <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, ...sx }}>{children}</Box>;
 }
 
-export function FieldError({ children, sx }: { children: React.ReactNode; sx?: SxProp }) {
+export function FieldError({
+  id,
+  children,
+  sx,
+}: {
+  id?: string;
+  children: React.ReactNode;
+  sx?: SxProp;
+}) {
   return (
     <Typography
+      id={id}
       variant='bodysmall'
+      role='alert'
       sx={{ color: 'var(--red-500)', fontStyle: 'italic', mt: 0.5, ...sx }}
     >
       {children}
@@ -932,21 +942,34 @@ export function TextAction({
   children: React.ReactNode;
   sx?: SxProp;
 }) {
+  const [css] = useStyletron();
+  const styles = toStyle({
+    textDecoration: 'underline',
+    cursor: disabled ? 'default' : 'pointer',
+    opacity: disabled ? 0.5 : 1,
+    textAlign: 'center',
+    py: 1,
+    ...sx,
+  });
   return (
-    <Typography
-      variant='bodysmall'
-      color='var(--text-secondary)'
-      onClick={disabled ? undefined : onClick}
-      sx={{
-        textDecoration: 'underline',
-        cursor: disabled ? 'default' : 'pointer',
-        opacity: disabled ? 0.5 : 1,
-        textAlign: 'center',
-        py: 1,
-        ...sx,
-      }}
+    <button
+      type='button'
+      disabled={disabled}
+      onClick={onClick}
+      className={css({
+        ...styles,
+        background: 'none',
+        border: 'none',
+        padding: 0,
+        margin: 0,
+        fontFamily: 'inherit',
+        fontSize: 'inherit',
+        color: 'var(--text-secondary)',
+        width: '100%',
+        ...typographyVariants.bodysmall,
+      })}
     >
       {children}
-    </Typography>
+    </button>
   );
 }

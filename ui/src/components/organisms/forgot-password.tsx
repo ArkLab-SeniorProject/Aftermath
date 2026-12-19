@@ -91,9 +91,14 @@ export function ForgotPasswordContent() {
               fullWidth
               disabled={loading}
               error={!!emailError}
+              aria-describedby={emailError ? 'email-error' : undefined}
               sx={{ mb: emailError ? 0 : 3 }}
             />
-            {emailError && <FieldError sx={{ mb: 3 }}>{emailError}</FieldError>}
+            {emailError && (
+              <FieldError id='email-error' sx={{ mb: 3 }}>
+                {emailError}
+              </FieldError>
+            )}
 
             <Button
               type='submit'
@@ -129,7 +134,7 @@ export function ForgotPasswordContent() {
           <Typography variant='h4' component='h1' sx={{ fontWeight: 700, mb: 1 }}>
             Check your email.
           </Typography>
-          <Typography variant='body' color='var(--text-secondary)' sx={{ mb: 3 }}>
+          <Typography variant='body' color='var(--text-secondary)' role='status' sx={{ mb: 3 }}>
             We sent a password reset link to {email}. Open it to set a new password. It can take a
             few minutes to arrive.
           </Typography>

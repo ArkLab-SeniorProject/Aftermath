@@ -136,9 +136,14 @@ export function LoginContent() {
           fullWidth
           disabled={auth.loading}
           error={emailError}
+          aria-describedby={emailError ? 'email-error' : undefined}
           sx={{ mb: emailError ? 0 : 2 }}
         />
-        {emailError && <FieldError sx={{ mb: 2 }}>Enter a valid email address.</FieldError>}
+        {emailError && (
+          <FieldError id='email-error' sx={{ mb: 2 }}>
+            Enter a valid email address.
+          </FieldError>
+        )}
 
         <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
           Password:
@@ -157,9 +162,14 @@ export function LoginContent() {
           fullWidth
           disabled={auth.loading}
           error={passwordError}
+          aria-describedby={passwordError ? 'password-error' : undefined}
           sx={{ mb: passwordError ? 0 : 3 }}
         />
-        {passwordError && <FieldError sx={{ mb: 3 }}>Enter a valid password.</FieldError>}
+        {passwordError && (
+          <FieldError id='password-error' sx={{ mb: 3 }}>
+            Enter a valid password.
+          </FieldError>
+        )}
 
         <Button
           type='submit'

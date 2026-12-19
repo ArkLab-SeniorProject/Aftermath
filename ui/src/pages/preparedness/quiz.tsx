@@ -530,10 +530,11 @@ export default function PreparednessQuiz() {
               inputProps={{ inputMode: 'numeric', maxLength: 5 }}
               autoComplete='postal-code'
               error={!!locationError}
+              aria-describedby={locationError ? 'zip-error' : undefined}
               fullWidth
               autoFocus
             />
-            {locationError && <FieldError>{locationError}</FieldError>}
+            {locationError && <FieldError id='zip-error'>{locationError}</FieldError>}
           </Question>
         )}
         {step === 1 && (
