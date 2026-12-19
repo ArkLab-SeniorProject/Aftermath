@@ -134,7 +134,12 @@ export function ForgotPasswordContent() {
           <Typography variant='h4' component='h1' sx={{ fontWeight: 700, mb: 1 }}>
             Check your email.
           </Typography>
-          <Typography variant='body' color='var(--text-secondary)' component='output' sx={{ mb: 3 }}>
+          <Typography
+            variant='body'
+            color='var(--text-secondary)'
+            component='output'
+            sx={{ mb: 3 }}
+          >
             We sent a password reset link to {email}. Open it to set a new password. It can take a
             few minutes to arrive.
           </Typography>
