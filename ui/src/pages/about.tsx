@@ -24,7 +24,7 @@ export default function AboutPage() {
       </Typography>
       <Paper sx={{ p: 3, mt: 2 }}>
         {title ? (
-          <Typography variant='body1' color='var(--text-secondary)'>
+          <Typography variant='body' color='var(--text-secondary)'>
             Coming soon
           </Typography>
         ) : (
@@ -32,7 +32,7 @@ export default function AboutPage() {
             <Typography variant='h6' fontWeight={700} gutterBottom>
               A clear path forward.
             </Typography>
-            <Typography variant='body1' color='var(--text-secondary)' sx={{ mb: 2 }}>
+            <Typography variant='body' color='var(--text-secondary)' sx={{ mb: 2 }}>
               After a natural disaster, figuring out what to do next can feel overwhelming.
               Aftermath helps you find practical next steps, recovery resources, and ways to prepare
               for the future.

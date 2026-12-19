@@ -90,7 +90,7 @@ export function LoginContent() {
       <Typography variant='h4' component='h1' sx={{ fontWeight: 700, mb: 1 }}>
         Sign-in your account.
       </Typography>
-      <Typography variant='body2' color='var(--text-secondary)' sx={{ mb: 3 }}>
+      <Typography variant='bodysmall' color='var(--text-secondary)' sx={{ mb: 3 }}>
         Enter your email and password to see your plan.
       </Typography>
 
@@ -105,7 +105,7 @@ export function LoginContent() {
         onSubmit={handleSubmit}
         sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
       >
-        <Typography variant='body2' sx={{ fontWeight: 500 }}>
+        <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
           Email:
         </Typography>
         <TextField
@@ -119,7 +119,7 @@ export function LoginContent() {
           sx={{ mb: 2 }}
         />
 
-        <Typography variant='body2' sx={{ fontWeight: 500 }}>
+        <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
           Password:
         </Typography>
         <TextField
@@ -148,7 +148,7 @@ export function LoginContent() {
       <Box sx={{ textAlign: 'center', mt: 2 }}>
         <Link
           component='button'
-          variant='body2'
+          variant='bodysmall'
           underline='always'
           onClick={() => navigate('/forgot-password')}
           sx={{ color: 'var(--text-primary)', fontWeight: 500 }}
@@ -159,11 +159,11 @@ export function LoginContent() {
 
       <Box sx={{ flex: 1 }} />
 
-      <Typography variant='body2' sx={{ textAlign: 'center', mt: 4 }}>
+      <Typography variant='bodysmall' sx={{ textAlign: 'center', mt: 4 }}>
         New here?{' '}
         <Link
           component='button'
-          variant='body2'
+          variant='bodysmall'
           underline='always'
           onClick={() => navigate('/')}
           sx={{ color: 'var(--text-primary)', fontWeight: 600 }}

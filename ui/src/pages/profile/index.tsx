@@ -117,7 +117,10 @@ export default function ProfilePage() {
               <Typography variant='h6' fontWeight={700} gutterBottom>
                 Save your progress
               </Typography>
-              <Typography variant='body2' sx={{ mb: 1.5, color: 'var(--text-inverse-secondary)' }}>
+              <Typography
+                variant='bodysmall'
+                sx={{ mb: 1.5, color: 'var(--text-inverse-secondary)' }}
+              >
                 Create a free account to keep your questionnaire answers, guides, and progress, and
                 pick up where you left off on any device.
               </Typography>
@@ -135,7 +138,7 @@ export default function ProfilePage() {
                 Create an account
               </Button>
               <Typography
-                variant='body2'
+                variant='bodysmall'
                 sx={{ mt: 1.5, textAlign: 'center', color: 'var(--text-inverse-primary)' }}
               >
                 Already have an account?{' '}
@@ -287,7 +290,7 @@ function ProfileNavigationCard({
         <Typography variant='subtitle1' fontWeight={700}>
           {title}
         </Typography>
-        <Typography variant='body2' sx={{ color: 'var(--text-tertiary)' }}>
+        <Typography variant='bodysmall' sx={{ color: 'var(--text-tertiary)' }}>
           {description}
         </Typography>
       </Box>
@@ -336,7 +339,7 @@ function AboutLink({
         cursor: 'pointer',
       }}
     >
-      <Typography variant='body2'>{label}</Typography>
+      <Typography variant='bodysmall'>{label}</Typography>
       <Typography aria-hidden='true' sx={{ fontSize: 24, lineHeight: 1 }}>
         ›
       </Typography>

@@ -17,6 +17,10 @@
   --primary-900: #042a3d;
   --primary-950: #021a26;
 
+  --button-label-font-size: 16px;
+  --button-label-line-height: 20px;
+  --button-label-font-weight: 500;
+
   --neutral-50: #fefefe;
   --neutral-100: #f3f3f3;
   --neutral-200: #d7d7d7;
@@ -440,6 +444,12 @@ body {
 #root,
 #root *:not(.material-symbols-outlined) {
   font-family: var(--font-family-body);
+}
+
+#root button {
+  font-size: var(--button-label-font-size);
+  line-height: var(--button-label-line-height);
+  font-weight: var(--button-label-font-weight);
 }
 
 #root h1,
