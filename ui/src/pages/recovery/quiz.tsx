@@ -1044,9 +1044,7 @@ export default function RecoveryQuiz() {
             'Next'
           )}
         </Button>
-        <TextAction onClick={handleSaveAndExit}>
-          Save and come back later
-        </TextAction>
+        <TextAction onClick={handleSaveAndExit}>Save and come back later</TextAction>
       </Box>
       <QuizExitDialog
         open={exitDialogOpen}

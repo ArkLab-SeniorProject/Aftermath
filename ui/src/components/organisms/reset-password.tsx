@@ -9,7 +9,15 @@ import {
   type ValidateResetTokenQueryVariables,
 } from '../../generated';
 import { apolloClient } from '../../lib/apollo-client';
-import { Alert, Box, Button, CircularProgress, FieldError, TextField, Typography } from '../base-web';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  FieldError,
+  TextField,
+  Typography,
+} from '../base-web';
 import { AuthCard } from './auth-card';
 
 type Step = 'validating' | 'form' | 'invalid' | 'success';
@@ -149,9 +157,7 @@ export function ResetPasswordContent() {
               error={!!passwordError}
               sx={{ mb: passwordError ? 0 : 2 }}
             />
-            {passwordError && (
-              <FieldError sx={{ mb: 2 }}>{passwordError}</FieldError>
-            )}
+            {passwordError && <FieldError sx={{ mb: 2 }}>{passwordError}</FieldError>}
 
             <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
               Confirm password:
@@ -171,9 +177,7 @@ export function ResetPasswordContent() {
               error={!!confirmPasswordError}
               sx={{ mb: confirmPasswordError ? 0 : 3 }}
             />
-            {confirmPasswordError && (
-              <FieldError sx={{ mb: 3 }}>{confirmPasswordError}</FieldError>
-            )}
+            {confirmPasswordError && <FieldError sx={{ mb: 3 }}>{confirmPasswordError}</FieldError>}
 
             <Button
               type='submit'

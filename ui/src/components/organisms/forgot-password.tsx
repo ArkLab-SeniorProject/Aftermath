@@ -93,9 +93,7 @@ export function ForgotPasswordContent() {
               error={!!emailError}
               sx={{ mb: emailError ? 0 : 3 }}
             />
-            {emailError && (
-              <FieldError sx={{ mb: 3 }}>{emailError}</FieldError>
-            )}
+            {emailError && <FieldError sx={{ mb: 3 }}>{emailError}</FieldError>}
 
             <Button
               type='submit'

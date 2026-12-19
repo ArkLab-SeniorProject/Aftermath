@@ -169,9 +169,7 @@ export default function StaySafe() {
             </Box>
           ))}
         </Box>
-        <TextAction onClick={continueQuiz}>
-          Back to my questions
-        </TextAction>
+        <TextAction onClick={continueQuiz}>Back to my questions</TextAction>
         <Typography variant='caption' color='var(--text-secondary)' sx={{ textAlign: 'center' }}>
           When you're safe, keep building your plan.
         </Typography>

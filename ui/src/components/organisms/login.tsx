@@ -138,9 +138,7 @@ export function LoginContent() {
           error={emailError}
           sx={{ mb: emailError ? 0 : 2 }}
         />
-        {emailError && (
-          <FieldError sx={{ mb: 2 }}>Enter a valid email address.</FieldError>
-        )}
+        {emailError && <FieldError sx={{ mb: 2 }}>Enter a valid email address.</FieldError>}
 
         <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
           Password:
@@ -161,9 +159,7 @@ export function LoginContent() {
           error={passwordError}
           sx={{ mb: passwordError ? 0 : 3 }}
         />
-        {passwordError && (
-          <FieldError sx={{ mb: 3 }}>Enter a valid password.</FieldError>
-        )}
+        {passwordError && <FieldError sx={{ mb: 3 }}>Enter a valid password.</FieldError>}
 
         <Button
           type='submit'
