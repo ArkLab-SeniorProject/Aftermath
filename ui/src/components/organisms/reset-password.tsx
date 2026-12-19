@@ -9,7 +9,15 @@ import {
   type ValidateResetTokenQueryVariables,
 } from '../../generated';
 import { apolloClient } from '../../lib/apollo-client';
-import { Alert, Box, Button, CircularProgress, TextField, Typography } from '../base-web';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  FieldError,
+  TextField,
+  Typography,
+} from '../base-web';
 import { AuthCard } from './auth-card';
 
 type Step = 'validating' | 'form' | 'invalid' | 'success';
@@ -21,6 +29,8 @@ export function ResetPasswordContent() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [confirmPasswordError, setConfirmPasswordError] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -46,19 +56,17 @@ export function ResetPasswordContent() {
     })();
   }, [token]);
 
-  const handleReset = async (e: React.FormEvent) => {
+  const handleReset = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
+    setPasswordError('');
+    setConfirmPasswordError('');
 
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
-      return;
-    }
+    const isPasswordValid = password.length >= 6;
+    const passwordsMatch = password === confirmPassword;
+    if (!isPasswordValid) setPasswordError('Enter a valid password');
+    if (!passwordsMatch) setConfirmPasswordError('Passwords must match.');
+    if (!isPasswordValid || !passwordsMatch) return;
 
     setLoading(true);
     try {
@@ -93,9 +101,9 @@ export function ResetPasswordContent() {
           <Typography variant='h4' component='h1' sx={{ fontWeight: 700, mb: 1 }}>
             Link expired
           </Typography>
-          <Alert severity='error' sx={{ mb: 3 }}>
+          <FieldError sx={{ mb: 3 }}>
             This password reset link is invalid or has expired. Please request a new one.
-          </Alert>
+          </FieldError>
           <Button
             variant='contained'
             size='large'
@@ -114,7 +122,7 @@ export function ResetPasswordContent() {
             Set a new password.
           </Typography>
           <Typography variant='bodysmall' color='var(--text-secondary)' sx={{ mb: 3 }}>
-            Enter your new password below.
+            Choose a new password for your account.
           </Typography>
 
           {error && (
@@ -126,6 +134,7 @@ export function ResetPasswordContent() {
           <Box
             component='form'
             onSubmit={handleReset}
+            noValidate
             sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
           >
             <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
@@ -135,12 +144,25 @@ export function ResetPasswordContent() {
               placeholder='Enter your new password'
               type='password'
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                setPassword(value);
+                setPasswordError(value.length >= 6 ? '' : passwordError);
+                setConfirmPasswordError(value === confirmPassword ? '' : confirmPasswordError);
+                setError('');
+              }}
               required
               fullWidth
               disabled={loading}
-              sx={{ mb: 2 }}
+              error={!!passwordError}
+              aria-describedby={passwordError ? 'password-error' : undefined}
+              sx={{ mb: passwordError ? 0 : 2 }}
             />
+            {passwordError && (
+              <FieldError id='password-error' sx={{ mb: 2 }}>
+                {passwordError}
+              </FieldError>
+            )}
 
             <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
               Confirm password:
@@ -149,12 +171,23 @@ export function ResetPasswordContent() {
               placeholder='Re-enter your password'
               type='password'
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                setConfirmPasswordError(e.target.value === password ? '' : confirmPasswordError);
+                setError('');
+              }}
               required
               fullWidth
               disabled={loading}
-              sx={{ mb: 3 }}
+              error={!!confirmPasswordError}
+              aria-describedby={confirmPasswordError ? 'confirm-password-error' : undefined}
+              sx={{ mb: confirmPasswordError ? 0 : 3 }}
             />
+            {confirmPasswordError && (
+              <FieldError id='confirm-password-error' sx={{ mb: 3 }}>
+                {confirmPasswordError}
+              </FieldError>
+            )}
 
             <Button
               type='submit'

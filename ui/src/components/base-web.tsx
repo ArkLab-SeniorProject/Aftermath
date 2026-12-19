@@ -144,6 +144,7 @@ type BoxProps = Omit<React.HTMLAttributes<HTMLElement>, 'onSubmit' | 'onClick'> 
   href?: string;
   target?: string;
   rel?: string;
+  noValidate?: boolean;
   onClick?: React.MouseEventHandler<HTMLElement>;
   onSubmit?: React.FormEventHandler<HTMLFormElement>;
 };
@@ -907,4 +908,68 @@ export function DialogContentText({ children, sx }: BoxProps) {
 
 export function DialogActions({ children, sx }: { children?: React.ReactNode; sx?: SxProp }) {
   return <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, ...sx }}>{children}</Box>;
+}
+
+export function FieldError({
+  id,
+  children,
+  sx,
+}: {
+  id?: string;
+  children: React.ReactNode;
+  sx?: SxProp;
+}) {
+  return (
+    <Typography
+      id={id}
+      variant='bodysmall'
+      role='alert'
+      sx={{ color: 'var(--red-500)', fontStyle: 'italic', mt: 0.5, ...sx }}
+    >
+      {children}
+    </Typography>
+  );
+}
+
+export function TextAction({
+  onClick,
+  disabled,
+  children,
+  sx,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+  sx?: SxProp;
+}) {
+  const [css] = useStyletron();
+  const styles = toStyle({
+    textDecoration: 'underline',
+    cursor: disabled ? 'default' : 'pointer',
+    opacity: disabled ? 0.5 : 1,
+    textAlign: 'center',
+    py: 1,
+    ...sx,
+  });
+  return (
+    <button
+      type='button'
+      disabled={disabled}
+      onClick={onClick}
+      className={css({
+        ...styles,
+        background: 'none',
+        border: 'none',
+        padding: 0,
+        margin: 0,
+        fontFamily: 'inherit',
+        fontSize: 'inherit',
+        color: 'var(--text-secondary)',
+        width: '100%',
+        ...typographyVariants.bodysmall,
+      })}
+    >
+      {children}
+    </button>
+  );
 }

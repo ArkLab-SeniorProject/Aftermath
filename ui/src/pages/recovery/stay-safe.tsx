@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
-import { Box, IconButton, Link, Typography } from '../../components/base-web';
+import { Box, IconButton, Link, TextAction, Typography } from '../../components/base-web';
 import { ArrowBack, Close } from '../../components/icons';
 import { CardShell } from '../../components/molecules/card-shell';
 import { QuizExitDialog } from '../../components/molecules/quiz';
@@ -169,19 +169,7 @@ export default function StaySafe() {
             </Box>
           ))}
         </Box>
-        <Typography
-          variant='bodysmall'
-          color='var(--text-secondary)'
-          onClick={continueQuiz}
-          sx={{
-            textDecoration: 'underline',
-            cursor: 'pointer',
-            textAlign: 'center',
-            py: 1,
-          }}
-        >
-          Back to my questions
-        </Typography>
+        <TextAction onClick={continueQuiz}>Back to my questions</TextAction>
         <Typography variant='caption' color='var(--text-secondary)' sx={{ textAlign: 'center' }}>
           When you're safe, keep building your plan.
         </Typography>
