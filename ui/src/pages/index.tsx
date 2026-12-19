@@ -47,7 +47,7 @@ export default function LandingPage() {
           </Typography>
 
           <Typography
-            variant='body1'
+            variant='body'
             sx={{
               color: 'var(--text-primary)',
               mb: 1.5,
@@ -58,7 +58,7 @@ export default function LandingPage() {
           </Typography>
 
           <Typography
-            variant='body1'
+            variant='body'
             sx={{
               color: 'var(--text-primary)',
               mb: { xs: 4, md: 5 },
@@ -69,7 +69,7 @@ export default function LandingPage() {
             step at a time.
           </Typography>
           <Typography
-            variant='body1'
+            variant='body'
             sx={{
               color: 'var(--text-primary)',
               mb: { xs: 4, md: 5 },
@@ -125,11 +125,11 @@ export default function LandingPage() {
       </Box>
 
       <Box sx={{ textAlign: 'center', pb: { xs: 4, md: 5 }, px: 3 }}>
-        <Typography variant='body2' sx={{ mb: 1, color: 'var(--text-primary)' }}>
+        <Typography variant='bodysmall' sx={{ mb: 1, color: 'var(--text-primary)' }}>
           Already have an account?{' '}
           <Link
             component='button'
-            variant='body2'
+            variant='bodysmall'
             onClick={() => navigate('/login')}
             underline='always'
             sx={{ color: 'var(--text-primary)', fontWeight: 600 }}
@@ -138,7 +138,7 @@ export default function LandingPage() {
           </Link>
         </Typography>
 
-        <Typography variant='body2' sx={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+        <Typography variant='bodysmall' sx={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
           Terms, privacy policy, and data use
         </Typography>
       </Box>

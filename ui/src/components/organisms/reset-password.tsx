@@ -82,7 +82,7 @@ export function ResetPasswordContent() {
       {step === 'validating' && (
         <Box sx={{ textAlign: 'center', py: 6 }}>
           <CircularProgress size={40} />
-          <Typography variant='body1' color='var(--text-secondary)' sx={{ mt: 2 }}>
+          <Typography variant='body' color='var(--text-secondary)' sx={{ mt: 2 }}>
             Verifying your reset link...
           </Typography>
         </Box>
@@ -113,7 +113,7 @@ export function ResetPasswordContent() {
           <Typography variant='h4' component='h1' sx={{ fontWeight: 700, mb: 1 }}>
             Set a new password.
           </Typography>
-          <Typography variant='body2' color='var(--text-secondary)' sx={{ mb: 3 }}>
+          <Typography variant='bodysmall' color='var(--text-secondary)' sx={{ mb: 3 }}>
             Enter your new password below.
           </Typography>
 
@@ -128,7 +128,7 @@ export function ResetPasswordContent() {
             onSubmit={handleReset}
             sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
           >
-            <Typography variant='body2' sx={{ fontWeight: 500 }}>
+            <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
               New password:
             </Typography>
             <TextField
@@ -142,7 +142,7 @@ export function ResetPasswordContent() {
               sx={{ mb: 2 }}
             />
 
-            <Typography variant='body2' sx={{ fontWeight: 500 }}>
+            <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
               Confirm password:
             </Typography>
             <TextField

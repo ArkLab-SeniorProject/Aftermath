@@ -47,7 +47,7 @@ export function ForgotPasswordContent() {
           <Typography variant='h4' component='h1' sx={{ fontWeight: 700, mb: 1 }}>
             Forgot password?
           </Typography>
-          <Typography variant='body2' color='var(--text-secondary)' sx={{ mb: 3 }}>
+          <Typography variant='bodysmall' color='var(--text-secondary)' sx={{ mb: 3 }}>
             Enter the email address you used to create your account and we&rsquo;ll send you a link
             to reset your password.
           </Typography>
@@ -63,7 +63,7 @@ export function ForgotPasswordContent() {
             onSubmit={handleSubmit}
             sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
           >
-            <Typography variant='body2' sx={{ fontWeight: 500 }}>
+            <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
               Email address:
             </Typography>
             <TextField
@@ -91,11 +91,11 @@ export function ForgotPasswordContent() {
 
           <Box sx={{ flex: 1 }} />
 
-          <Typography variant='body2' sx={{ textAlign: 'center', mt: 4 }}>
+          <Typography variant='bodysmall' sx={{ textAlign: 'center', mt: 4 }}>
             Remember your password?{' '}
             <Link
               component='button'
-              variant='body2'
+              variant='bodysmall'
               underline='always'
               onClick={() => navigate('/login')}
               sx={{ color: 'var(--text-primary)', fontWeight: 600 }}

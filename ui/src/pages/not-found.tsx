@@ -20,7 +20,7 @@ export default function NotFoundRoute() {
         404
       </Typography>
       <Typography variant='h5'>Page not found</Typography>
-      <Typography variant='body1' color='var(--text-secondary)'>
+      <Typography variant='body' color='var(--text-secondary)'>
         The page you are looking for does not exist.
       </Typography>
       <Button variant='contained' onClick={() => navigate('/')}>

@@ -14,7 +14,7 @@ export default function PreparednessHub() {
           textAlign: 'center',
         }}
       >
-        <Typography variant='body2' color='var(--text-secondary)'>
+        <Typography variant='bodysmall' color='var(--text-secondary)'>
           Preparedness content in development.
         </Typography>
       </Paper>
