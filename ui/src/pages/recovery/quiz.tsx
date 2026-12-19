@@ -6,11 +6,13 @@ import {
   Button,
   Checkbox,
   CircularProgress,
+  FieldError,
   FormControlLabel,
   FormGroup,
   IconButton,
   Radio,
   RadioGroup,
+  TextAction,
   TextField,
   Typography,
 } from '../../components/base-web';
@@ -692,14 +694,7 @@ export default function RecoveryQuiz() {
                 fullWidth
                 error={!!locationError}
               />
-              {locationError && (
-                <Typography
-                  variant='bodysmall'
-                  sx={{ color: 'var(--red-500)', fontStyle: 'italic', mt: 0.5 }}
-                >
-                  {locationError}
-                </Typography>
-              )}
+              {locationError && <FieldError>{locationError}</FieldError>}
             </Box>
           </StepWrapper>
         )}
@@ -1049,19 +1044,9 @@ export default function RecoveryQuiz() {
             'Next'
           )}
         </Button>
-        <Typography
-          variant='bodysmall'
-          color='var(--text-secondary)'
-          onClick={handleSaveAndExit}
-          sx={{
-            textDecoration: 'underline',
-            cursor: 'pointer',
-            textAlign: 'center',
-            py: 1,
-          }}
-        >
+        <TextAction onClick={handleSaveAndExit}>
           Save and come back later
-        </Typography>
+        </TextAction>
       </Box>
       <QuizExitDialog
         open={exitDialogOpen}

@@ -144,6 +144,7 @@ type BoxProps = Omit<React.HTMLAttributes<HTMLElement>, 'onSubmit' | 'onClick'> 
   href?: string;
   target?: string;
   rel?: string;
+  noValidate?: boolean;
   onClick?: React.MouseEventHandler<HTMLElement>;
   onSubmit?: React.FormEventHandler<HTMLFormElement>;
 };
@@ -907,4 +908,45 @@ export function DialogContentText({ children, sx }: BoxProps) {
 
 export function DialogActions({ children, sx }: { children?: React.ReactNode; sx?: SxProp }) {
   return <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, ...sx }}>{children}</Box>;
+}
+
+export function FieldError({ children, sx }: { children: React.ReactNode; sx?: SxProp }) {
+  return (
+    <Typography
+      variant='bodysmall'
+      sx={{ color: 'var(--red-500)', fontStyle: 'italic', mt: 0.5, ...sx }}
+    >
+      {children}
+    </Typography>
+  );
+}
+
+export function TextAction({
+  onClick,
+  disabled,
+  children,
+  sx,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+  sx?: SxProp;
+}) {
+  return (
+    <Typography
+      variant='bodysmall'
+      color='var(--text-secondary)'
+      onClick={disabled ? undefined : onClick}
+      sx={{
+        textDecoration: 'underline',
+        cursor: disabled ? 'default' : 'pointer',
+        opacity: disabled ? 0.5 : 1,
+        textAlign: 'center',
+        py: 1,
+        ...sx,
+      }}
+    >
+      {children}
+    </Typography>
+  );
 }

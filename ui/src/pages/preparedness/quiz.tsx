@@ -7,11 +7,13 @@ import {
   Button,
   Checkbox,
   CircularProgress,
+  FieldError,
   FormControlLabel,
   FormGroup,
   IconButton,
   Radio,
   RadioGroup,
+  TextAction,
   TextField,
   Typography,
 } from '../../components/base-web';
@@ -531,14 +533,7 @@ export default function PreparednessQuiz() {
               fullWidth
               autoFocus
             />
-            {locationError && (
-              <Typography
-                variant='bodysmall'
-                sx={{ color: 'var(--red-500)', fontStyle: 'italic', mt: 0.5 }}
-              >
-                {locationError}
-              </Typography>
-            )}
+            {locationError && <FieldError>{locationError}</FieldError>}
           </Question>
         )}
         {step === 1 && (
@@ -659,20 +654,9 @@ export default function PreparednessQuiz() {
             'Next'
           )}
         </Button>
-        <Typography
-          variant='bodysmall'
-          color='text.secondary'
-          onClick={() => void handleSaveAndExit()}
-          sx={{
-            textDecoration: 'underline',
-            cursor: saving ? 'default' : 'pointer',
-            opacity: saving ? 0.5 : 1,
-            textAlign: 'center',
-            py: 1,
-          }}
-        >
+        <TextAction onClick={() => void handleSaveAndExit()} disabled={saving}>
           Save and come back later
-        </Typography>
+        </TextAction>
       </Box>
       <QuizExitDialog
         open={exitDialogOpen}
