@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
+import { CONTENT_MAX_WIDTH } from '../../theme';
 import { Alert, Box, Button, IconButton, Paper, Typography } from '../base-web';
 import { ArrowBack } from '../icons';
 import { CardShell } from '../molecules/card-shell';
-import { CONTENT_MAX_WIDTH, colors } from '../../theme';
 
 export function ProfilePageShell({
   title,
@@ -42,7 +42,7 @@ export function ProfilePageShell({
             <IconButton
               aria-label={backLabel}
               onClick={handleBack}
-              sx={{ width: 40, height: 40, color: colors.black, ml: -1 }}
+              sx={{ width: 40, height: 40, color: 'var(--text-primary)', ml: -1 }}
             >
               <ArrowBack />
             </IconButton>
@@ -55,7 +55,7 @@ export function ProfilePageShell({
             <IconButton
               aria-label={backLabel}
               onClick={handleBack}
-              sx={{ width: 40, height: 40, color: colors.black, ml: -1, mb: 1 }}
+              sx={{ width: 40, height: 40, color: 'var(--text-primary)', ml: -1, mb: 1 }}
             >
               <ArrowBack />
             </IconButton>
@@ -63,7 +63,7 @@ export function ProfilePageShell({
               {title}
             </Typography>
             {description && (
-              <Typography variant='body1' color='text.secondary' sx={{ mb: 3 }}>
+              <Typography variant='body1' color='var(--text-secondary)' sx={{ mb: 3 }}>
                 {description}
               </Typography>
             )}
@@ -111,13 +111,15 @@ export function SectionCard({
       sx={{
         mb: 2,
         pb: 2,
-        borderBottom: `1px solid ${colors.border}`,
+        borderBottom: '1px solid var(--border-default)',
       }}
     >
       <Typography variant='subtitle1' fontWeight={700} sx={{ mb: 0.5 }}>
         {title}
       </Typography>
-      <Box sx={{ fontSize: '0.925rem', lineHeight: 1.6, color: colors.mediumGray }}>{value}</Box>
+      <Box sx={{ fontSize: '0.925rem', lineHeight: 1.6, color: 'var(--text-tertiary)' }}>
+        {value}
+      </Box>
     </Box>
   );
 }

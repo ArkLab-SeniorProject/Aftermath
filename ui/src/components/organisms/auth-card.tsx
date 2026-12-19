@@ -48,7 +48,7 @@ export function AuthCard({
       </Box>
 
       <Box sx={{ textAlign: 'center', pb: { xs: 4, md: 5 }, px: 3 }}>
-        <Typography variant='body2' sx={{ color: 'text.secondary', fontSize: '0.8rem' }}>
+        <Typography variant='bodysmall' sx={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
           Terms, privacy policy, and data use
         </Typography>
       </Box>

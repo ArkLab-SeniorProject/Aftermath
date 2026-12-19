@@ -18,6 +18,7 @@ import {
   DialogContentText,
   DialogTitle,
   Link,
+  FieldError,
   TextField,
   Typography,
 } from '../base-web';
@@ -29,6 +30,8 @@ export function LoginContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [emailError, setEmailError] = useState(false);
+  const [passwordError, setPasswordError] = useState(false);
   const [conflict, setConflict] = useState<{
     localAnswers: RecoveryQuizAnswers;
     situationId: string;
@@ -37,6 +40,16 @@ export function LoginContent() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
+
+    const emailField = event.currentTarget.elements.namedItem('email');
+    const passwordField = event.currentTarget.elements.namedItem('password');
+    const isEmailValid = emailField instanceof HTMLInputElement && emailField.validity.valid;
+    const isPasswordValid =
+      passwordField instanceof HTMLInputElement && passwordField.validity.valid;
+    setEmailError(!isEmailValid);
+    setPasswordError(!isPasswordValid);
+
+    if (!isEmailValid || !isPasswordValid) return;
 
     const success = await auth.login(email.trim(), password);
     if (success) {
@@ -90,7 +103,7 @@ export function LoginContent() {
       <Typography variant='h4' component='h1' sx={{ fontWeight: 700, mb: 1 }}>
         Sign-in your account.
       </Typography>
-      <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
+      <Typography variant='bodysmall' color='var(--text-secondary)' sx={{ mb: 3 }}>
         Enter your email and password to see your plan.
       </Typography>
 
@@ -103,35 +116,60 @@ export function LoginContent() {
       <Box
         component='form'
         onSubmit={handleSubmit}
+        noValidate
         sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
       >
-        <Typography variant='body2' sx={{ fontWeight: 500 }}>
-          Email:
+        <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
+          Email address:
         </Typography>
         <TextField
-          placeholder='Enter your email'
+          placeholder='jane@gmail.com'
           type='email'
+          name='email'
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setEmailError(!event.target.validity.valid && emailError);
+            setError('');
+          }}
           required
           fullWidth
           disabled={auth.loading}
-          sx={{ mb: 2 }}
+          error={emailError}
+          aria-describedby={emailError ? 'email-error' : undefined}
+          sx={{ mb: emailError ? 0 : 2 }}
         />
+        {emailError && (
+          <FieldError id='email-error' sx={{ mb: 2 }}>
+            Enter a valid email address.
+          </FieldError>
+        )}
 
-        <Typography variant='body2' sx={{ fontWeight: 500 }}>
+        <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
           Password:
         </Typography>
         <TextField
           placeholder='Enter your password'
           type='password'
+          name='password'
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(event) => {
+            setPassword(event.target.value);
+            setPasswordError(!event.target.validity.valid && passwordError);
+            setError('');
+          }}
           required
           fullWidth
           disabled={auth.loading}
-          sx={{ mb: 3 }}
+          error={passwordError}
+          aria-describedby={passwordError ? 'password-error' : undefined}
+          sx={{ mb: passwordError ? 0 : 3 }}
         />
+        {passwordError && (
+          <FieldError id='password-error' sx={{ mb: 3 }}>
+            Enter a valid password.
+          </FieldError>
+        )}
 
         <Button
           type='submit'
@@ -148,10 +186,10 @@ export function LoginContent() {
       <Box sx={{ textAlign: 'center', mt: 2 }}>
         <Link
           component='button'
-          variant='body2'
+          variant='bodysmall'
           underline='always'
           onClick={() => navigate('/forgot-password')}
-          sx={{ color: 'text.primary', fontWeight: 500 }}
+          sx={{ color: 'var(--text-primary)', fontWeight: 500 }}
         >
           Forgot your password?
         </Link>
@@ -159,14 +197,14 @@ export function LoginContent() {
 
       <Box sx={{ flex: 1 }} />
 
-      <Typography variant='body2' sx={{ textAlign: 'center', mt: 4 }}>
+      <Typography variant='bodysmall' sx={{ textAlign: 'center', mt: 4 }}>
         New here?{' '}
         <Link
           component='button'
-          variant='body2'
+          variant='bodysmall'
           underline='always'
           onClick={() => navigate('/')}
-          sx={{ color: 'text.primary', fontWeight: 600 }}
+          sx={{ color: 'var(--text-primary)', fontWeight: 600 }}
         >
           Choose a plan to get started.
         </Link>

@@ -1,6 +1,6 @@
-import { PageHeader } from '../../components/molecules/page-header';
-import { PageContainer } from '../../components/molecules/page-container';
 import { Paper, Typography } from '../../components/base-web';
+import { PageContainer } from '../../components/molecules/page-container';
+import { PageHeader } from '../../components/molecules/page-header';
 
 export default function PreparednessHub() {
   return (
@@ -10,11 +10,11 @@ export default function PreparednessHub() {
         sx={{
           p: 3,
           border: '1px dashed',
-          borderColor: 'divider',
+          borderColor: 'var(--border-default)',
           textAlign: 'center',
         }}
       >
-        <Typography variant='body2' color='text.secondary'>
+        <Typography variant='bodysmall' color='var(--text-secondary)'>
           Preparedness content in development.
         </Typography>
       </Paper>

@@ -6,7 +6,7 @@ import {
   type ForgotPasswordMutationVariables,
 } from '../../generated';
 import { apolloClient } from '../../lib/apollo-client';
-import { Alert, Box, Button, Link, TextField, Typography } from '../base-web';
+import { Alert, Box, Button, FieldError, Link, TextField, Typography } from '../base-web';
 import { AuthCard } from './auth-card';
 
 type Step = 'email' | 'sent';
@@ -16,11 +16,21 @@ export function ForgotPasswordContent() {
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
+  const [emailError, setEmailError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
+    setEmailError('');
+
+    const emailField = e.currentTarget.elements.namedItem('email');
+    const isEmailValid = emailField instanceof HTMLInputElement && emailField.validity.valid;
+    if (!isEmailValid) {
+      setEmailError('Enter a valid email address.');
+      return;
+    }
+
     setLoading(true);
     try {
       await apolloClient.mutate<ForgotPasswordMutation, ForgotPasswordMutationVariables>({
@@ -31,7 +41,7 @@ export function ForgotPasswordContent() {
     } catch (err: any) {
       const message = err?.graphQLErrors?.[0]?.message ?? err?.message ?? '';
       if (message.includes('does not have an associated account')) {
-        setError('That email does not have an associated account.');
+        setEmailError('That email does not have an associated account.');
       } else {
         setError('Something went wrong. Please try again.');
       }
@@ -47,7 +57,7 @@ export function ForgotPasswordContent() {
           <Typography variant='h4' component='h1' sx={{ fontWeight: 700, mb: 1 }}>
             Forgot password?
           </Typography>
-          <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
+          <Typography variant='bodysmall' color='var(--text-secondary)' sx={{ mb: 3 }}>
             Enter the email address you used to create your account and we&rsquo;ll send you a link
             to reset your password.
           </Typography>
@@ -61,21 +71,34 @@ export function ForgotPasswordContent() {
           <Box
             component='form'
             onSubmit={handleSubmit}
+            noValidate
             sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
           >
-            <Typography variant='body2' sx={{ fontWeight: 500 }}>
+            <Typography variant='bodysmall' sx={{ fontWeight: 500 }}>
               Email address:
             </Typography>
             <TextField
               placeholder='jane@gmail.com'
               type='email'
+              name='email'
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setEmailError('');
+                setError('');
+              }}
               required
               fullWidth
               disabled={loading}
-              sx={{ mb: 3 }}
+              error={!!emailError}
+              aria-describedby={emailError ? 'email-error' : undefined}
+              sx={{ mb: emailError ? 0 : 3 }}
             />
+            {emailError && (
+              <FieldError id='email-error' sx={{ mb: 3 }}>
+                {emailError}
+              </FieldError>
+            )}
 
             <Button
               type='submit'
@@ -91,14 +114,14 @@ export function ForgotPasswordContent() {
 
           <Box sx={{ flex: 1 }} />
 
-          <Typography variant='body2' sx={{ textAlign: 'center', mt: 4 }}>
+          <Typography variant='bodysmall' sx={{ textAlign: 'center', mt: 4 }}>
             Remember your password?{' '}
             <Link
               component='button'
-              variant='body2'
+              variant='bodysmall'
               underline='always'
               onClick={() => navigate('/login')}
-              sx={{ color: 'text.primary', fontWeight: 600 }}
+              sx={{ color: 'var(--text-primary)', fontWeight: 600 }}
             >
               Sign in
             </Link>
@@ -111,10 +134,15 @@ export function ForgotPasswordContent() {
           <Typography variant='h4' component='h1' sx={{ fontWeight: 700, mb: 1 }}>
             Check your email.
           </Typography>
-          <Alert severity='success' sx={{ mb: 3 }}>
-            If an account exists for {email}, a password reset link has been sent. The link expires
-            in 15 minutes.
-          </Alert>
+          <Typography
+            variant='body'
+            color='var(--text-secondary)'
+            component='output'
+            sx={{ mb: 3 }}
+          >
+            We sent a password reset link to {email}. Open it to set a new password. It can take a
+            few minutes to arrive.
+          </Typography>
           <Button
             variant='contained'
             size='large'

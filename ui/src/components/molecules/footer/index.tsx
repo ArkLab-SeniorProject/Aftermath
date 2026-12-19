@@ -4,9 +4,15 @@ export function Footer() {
   return (
     <Box
       component='footer'
-      sx={{ py: 2, px: 3, bgcolor: 'background.paper', borderTop: 1, borderColor: 'divider' }}
+      sx={{
+        py: 2,
+        px: 3,
+        bgcolor: 'var(--surface-default)',
+        borderTop: 1,
+        borderColor: 'var(--border-default)',
+      }}
     >
-      <Typography variant='body2' color='text.secondary' align='center'>
+      <Typography variant='bodysmall' color='var(--text-secondary)' align='center'>
         Senior Project — Base Application
       </Typography>
     </Box>

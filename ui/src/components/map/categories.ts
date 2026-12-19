@@ -2,34 +2,67 @@ import type { NearbyResourceCategory } from '../../generated';
 
 // One entry per category the backend can return (data-access/src/overpass.ts)
 // icon = Material Symbols name (the font is already loaded in main.tsx)
-// color is a placeholder until design team finalizes
+// Colors come from the shared palette and tag mappings.
 
 // TODO(design): the mockup also shows "Emergency Distribution" and "Disaster Recovery Center"
 // OpenStreetMap doesn't have those, so they need another source (ex: FEMA's DRC locator) and a
 // new entry here plus in the NearbyResourceCategory enum (schema.ts).
 export const CATEGORIES: Record<
   NearbyResourceCategory,
-  { label: string; pluralLabel: string; icon: string; color: string }
+  {
+    label: string;
+    pluralLabel: string;
+    icon: string;
+    color: string;
+    tagFill: string;
+    tagOnFill: string;
+    tagOnTint: string;
+  }
 > = {
   hospital: {
     label: 'Hospital',
     pluralLabel: 'Hospitals',
     icon: 'local_hospital',
-    color: '#B3261E',
+    color: 'var(--status-alert-default)',
+    tagFill: 'var(--tag-health-fill)',
+    tagOnFill: 'var(--tag-health-on-fill)',
+    tagOnTint: 'var(--tag-health-on-tint)',
   },
-  shelter: { label: 'Shelter', pluralLabel: 'Shelters', icon: 'home', color: '#145394' },
-  clinic: { label: 'Clinic', pluralLabel: 'Clinics', icon: 'medical_services', color: '#A40079' },
+  shelter: {
+    label: 'Shelter',
+    pluralLabel: 'Shelters',
+    icon: 'home',
+    color: 'var(--tag-housing-on-tint)',
+    tagFill: 'var(--tag-housing-fill)',
+    tagOnFill: 'var(--tag-housing-on-fill)',
+    tagOnTint: 'var(--tag-housing-on-tint)',
+  },
+  clinic: {
+    label: 'Clinic',
+    pluralLabel: 'Clinics',
+    icon: 'medical_services',
+    color: 'var(--tag-health-on-tint)',
+    tagFill: 'var(--tag-health-fill)',
+    tagOnFill: 'var(--tag-health-on-fill)',
+    tagOnTint: 'var(--tag-health-on-tint)',
+  },
   pharmacy: {
     label: 'Pharmacy',
     pluralLabel: 'Pharmacies',
     icon: 'local_pharmacy',
-    color: '#176B37',
+    color: 'var(--status-success-default)',
+    tagFill: 'var(--tag-health-fill)',
+    tagOnFill: 'var(--tag-health-on-fill)',
+    tagOnTint: 'var(--tag-health-on-tint)',
   },
   assembly_point: {
     label: 'Assembly point',
     pluralLabel: 'Assembly points',
     icon: 'groups',
-    color: '#C25E00',
+    color: 'var(--status-warning-text)',
+    tagFill: 'var(--tag-start-here-fill)',
+    tagOnFill: 'var(--tag-start-here-on-fill)',
+    tagOnTint: 'var(--tag-start-here-on-tint)',
   },
 };
 

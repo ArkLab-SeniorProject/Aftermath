@@ -22,8 +22,8 @@ export function Header({ user }: HeaderProps) {
         alignItems: 'center',
         minHeight: 64,
         px: 3,
-        backgroundColor: 'background.paper',
-        borderBottom: '1px solid #e0e0e0',
+        backgroundColor: 'var(--surface-default)',
+        borderBottom: '1px solid var(--border-default)',
       }}
     >
       <Box
@@ -38,7 +38,7 @@ export function Header({ user }: HeaderProps) {
           alignItems: 'center',
           gap: 2,
           flex: 1,
-          color: 'text.primary',
+          color: 'var(--text-primary)',
           textDecoration: 'none',
         }}
       >
@@ -46,14 +46,14 @@ export function Header({ user }: HeaderProps) {
           Senior Project
         </Typography>
         {orgName && (
-          <Typography variant='body2' color='text.secondary'>
+          <Typography variant='bodysmall' color='var(--text-secondary)'>
             {orgName}
           </Typography>
         )}
       </Box>
       <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1 }}>
         {userDisplayName ? (
-          <Typography variant='body2'>{userDisplayName}</Typography>
+          <Typography variant='bodysmall'>{userDisplayName}</Typography>
         ) : (
           <Button
             variant='text'

@@ -1,9 +1,9 @@
 import { useAuth } from '../auth/useAuth';
 import { Box, Paper, Typography } from '../components/base-web';
-import { PageHeader } from '../components/molecules/page-header';
 import { PageContainer } from '../components/molecules/page-container';
+import { PageHeader } from '../components/molecules/page-header';
+import { artworkPatterns, fontSizes, radii } from '../theme';
 import { useSituationRecord } from './profile/data';
-import { colors, categoryColors, artworkPatterns, fontSizes, radii } from '../theme';
 
 const START_HERE_RESOURCES = [
   'Applying for help from FEMA',
@@ -16,6 +16,12 @@ const START_HERE_RESOURCES = [
 
 const RESOURCE_FILTERS = ['All', 'Health', 'Repairs', 'Housing', 'Belongings'] as const;
 const CATEGORY_ORDER = ['health', 'repairs', 'housing', 'belongings'] as const;
+const CATEGORY_TAG_COLORS = {
+  health: { bg: 'var(--tag-health-tint)', text: 'var(--tag-health-on-tint)' },
+  repairs: { bg: 'var(--tag-repairs-tint)', text: 'var(--tag-repairs-on-tint)' },
+  housing: { bg: 'var(--tag-housing-tint)', text: 'var(--tag-housing-on-tint)' },
+  belongings: { bg: 'var(--tag-belongings-tint)', text: 'var(--tag-belongings-on-tint)' },
+} as const;
 const RESOURCE_CARDS = Array.from({ length: 5 }, (_, index) => ({
   id: index,
   title: 'Understanding your FEMA letter and next steps on appealing',
@@ -77,13 +83,20 @@ function StartHereCard({ title }: { title: string }) {
       sx={{
         overflow: 'hidden',
         borderRadius: '12px',
-        borderColor: colors.lavenderBorder,
+        borderColor: 'var(--border-default)',
         minWidth: 0,
       }}
     >
       <Box sx={{ position: 'relative' }}>
         <ResourceArtwork />
-        <Box sx={{ position: 'absolute', top: '8px', right: '8px', color: colors.tealDark }}>
+        <Box
+          sx={{
+            position: 'absolute',
+            top: '8px',
+            right: '8px',
+            color: 'var(--action-primary-default)',
+          }}
+        >
           <BookmarkIcon />
         </Box>
       </Box>
@@ -132,8 +145,8 @@ function BookmarkCard({
             left: '8px',
             px: 1,
             py: 0.375,
-            bgcolor: colors.blue,
-            color: colors.white,
+            bgcolor: 'var(--tag-repairs-fill)',
+            color: 'var(--tag-repairs-on-fill)',
             borderRadius: radii.pill,
             fontSize: fontSizes.xs,
             lineHeight: 1.2,
@@ -141,7 +154,14 @@ function BookmarkCard({
         >
           {category}
         </Typography>
-        <Box sx={{ position: 'absolute', top: '8px', right: '8px', color: colors.tealDark }}>
+        <Box
+          sx={{
+            position: 'absolute',
+            top: '8px',
+            right: '8px',
+            color: 'var(--action-primary-default)',
+          }}
+        >
           <BookmarkIcon />
         </Box>
       </Box>
@@ -172,8 +192,8 @@ function FeaturedResourceCard() {
             left: '8px',
             px: 1,
             py: 0.375,
-            bgcolor: colors.blue,
-            color: colors.white,
+            bgcolor: 'var(--tag-repairs-fill)',
+            color: 'var(--tag-repairs-on-fill)',
             borderRadius: radii.pill,
             fontSize: fontSizes.xs,
             lineHeight: 1.2,
@@ -181,7 +201,14 @@ function FeaturedResourceCard() {
         >
           Repairs
         </Typography>
-        <Box sx={{ position: 'absolute', top: '8px', right: '8px', color: colors.tealDark }}>
+        <Box
+          sx={{
+            position: 'absolute',
+            top: '8px',
+            right: '8px',
+            color: 'var(--action-primary-default)',
+          }}
+        >
           <BookmarkIcon />
         </Box>
       </Box>
@@ -226,14 +253,14 @@ export default function ResourceHub() {
     <PageContainer>
       <PageHeader title='Resource hub' />
       <Box sx={{ mt: -2, mb: 2.5, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-        <Typography sx={{ fontSize: fontSizes.base, color: colors.mediumGray }}>
+        <Typography sx={{ fontSize: fontSizes.base, color: 'var(--text-tertiary)' }}>
           {locationLabel ?? 'Set your location'}
         </Typography>
         <Box
           component='span'
           aria-hidden='true'
           className='material-symbols-outlined'
-          sx={{ fontSize: fontSizes.lg, color: colors.mediumGray, lineHeight: 1 }}
+          sx={{ fontSize: fontSizes.lg, color: 'var(--text-tertiary)', lineHeight: 1 }}
         >
           edit
         </Box>
@@ -247,8 +274,8 @@ export default function ResourceHub() {
           mx: -2,
           px: 2,
           py: 1.5,
-          bgcolor: colors.alertBg,
-          color: colors.black,
+          bgcolor: 'var(--status-alert-bg)',
+          color: 'var(--text-primary)',
         }}
       >
         <Box
@@ -261,8 +288,8 @@ export default function ResourceHub() {
             display: 'grid',
             placeItems: 'center',
             borderRadius: '6px',
-            bgcolor: colors.alertIconBg,
-            color: colors.alertIconText,
+            bgcolor: 'var(--red-300)',
+            color: 'var(--status-alert-text)',
             fontSize: '24px',
             fontWeight: 600,
           }}
@@ -276,10 +303,14 @@ export default function ResourceHub() {
           <Typography sx={{ fontSize: fontSizes.base, lineHeight: 1.4 }}>
             You can apply for help from FEMA.
           </Typography>
-          <Typography sx={{ fontSize: fontSizes.xs, lineHeight: 1.4, color: colors.mediumGray }}>
+          <Typography
+            sx={{ fontSize: fontSizes.xs, lineHeight: 1.4, color: 'var(--text-tertiary)' }}
+          >
             DR-XXXX-XX · Declared September XX, 2026
           </Typography>
-          <Typography sx={{ fontSize: fontSizes.xs, lineHeight: 1.4, color: colors.mediumGray }}>
+          <Typography
+            sx={{ fontSize: fontSizes.xs, lineHeight: 1.4, color: 'var(--text-tertiary)' }}
+          >
             Apply by: November XX, 2026
           </Typography>
         </Box>
@@ -289,8 +320,8 @@ export default function ResourceHub() {
             width: 12,
             height: 12,
             flexShrink: 0,
-            borderTop: `2px solid ${colors.black}`,
-            borderLeft: `2px solid ${colors.black}`,
+            borderTop: '2px solid var(--text-primary)',
+            borderLeft: '2px solid var(--text-primary)',
             transform: 'rotate(135deg)',
             mt: 0.75,
           }}
@@ -304,9 +335,9 @@ export default function ResourceHub() {
           px: 1.5,
           pt: 1.5,
           pb: 2,
-          border: `1px solid ${colors.sectionBorder}`,
+          border: '1px solid var(--border-default)',
           borderRadius: '20px',
-          bgcolor: colors.sectionBg,
+          bgcolor: 'var(--action-primary-subtle)',
         }}
       >
         <Box
@@ -314,7 +345,7 @@ export default function ResourceHub() {
             display: 'flex',
             p: 0.5,
             mb: 2,
-            bgcolor: colors.teal,
+            bgcolor: 'var(--action-primary-default)',
             borderRadius: radii.pill,
           }}
         >
@@ -323,7 +354,7 @@ export default function ResourceHub() {
               flex: 1,
               py: 0.75,
               borderRadius: radii.pill,
-              bgcolor: colors.white,
+              bgcolor: 'var(--neutral-50)',
               textAlign: 'center',
               fontSize: fontSizes.base,
               fontWeight: 500,
@@ -336,7 +367,7 @@ export default function ResourceHub() {
             sx={{
               flex: 1,
               py: 0.75,
-              color: colors.white,
+              color: 'var(--action-primary-on)',
               textAlign: 'center',
               fontSize: fontSizes.base,
               fontWeight: 500,
@@ -352,7 +383,7 @@ export default function ResourceHub() {
             sx={{
               mb: 2,
               p: 1.5,
-              border: `2px solid ${colors.tealAccent}`,
+              border: '2px solid var(--tag-default-fill)',
               borderRadius: '12px',
             }}
           >
@@ -363,8 +394,8 @@ export default function ResourceHub() {
                 mb: 1,
                 px: 1.5,
                 py: 1,
-                bgcolor: colors.tealAccent,
-                color: colors.white,
+                bgcolor: 'var(--tag-default-fill)',
+                color: 'var(--tag-default-on-fill)',
                 borderRadius: '9px 9px 0 0',
                 fontSize: fontSizes.lg,
                 lineHeight: 1.3,
@@ -380,8 +411,8 @@ export default function ResourceHub() {
                 mb: 0.75,
                 px: 1,
                 py: 0.375,
-                bgcolor: colors.purple,
-                color: colors.white,
+                bgcolor: 'var(--tag-start-here-fill)',
+                color: 'var(--tag-start-here-on-fill)',
                 borderRadius: radii.pill,
                 fontSize: fontSizes.xs,
                 lineHeight: 1.2,
@@ -398,7 +429,7 @@ export default function ResourceHub() {
                 height: 6,
                 mb: 0.5,
                 borderRadius: radii.pill,
-                bgcolor: colors.progressTrack,
+                bgcolor: 'var(--neutral-200)',
               }}
             />
             <Typography sx={{ fontSize: fontSizes.xs, lineHeight: 1.3, mb: 1 }}>
@@ -408,8 +439,8 @@ export default function ResourceHub() {
               sx={{
                 py: 0.75,
                 borderRadius: radii.pill,
-                bgcolor: colors.teal,
-                color: colors.white,
+                bgcolor: 'var(--action-primary-default)',
+                color: 'var(--action-primary-on)',
                 textAlign: 'center',
                 fontSize: fontSizes.base,
                 fontWeight: 500,
@@ -429,7 +460,9 @@ export default function ResourceHub() {
               <BookmarkCard title='Finding a place to stay' category='Housing' />
             </Box>
           ) : (
-            <Typography sx={{ fontSize: fontSizes.base, lineHeight: 1.4, color: colors.dimGray }}>
+            <Typography
+              sx={{ fontSize: fontSizes.base, lineHeight: 1.4, color: 'var(--text-secondary)' }}
+            >
               You haven&rsquo;t bookmarked any guides yet. Select the bookmark on a guide to keep it
               here.
             </Typography>
@@ -456,7 +489,7 @@ export default function ResourceHub() {
           <Box sx={{ display: 'flex', gap: 0.75, overflowX: 'auto', mb: 1.25, pb: 0.25 }}>
             {RESOURCE_FILTERS.map((filter, index) => {
               const catKey = CATEGORY_ORDER[index - 1];
-              const cat = catKey ? categoryColors[catKey] : undefined;
+              const cat = catKey ? CATEGORY_TAG_COLORS[catKey] : undefined;
               return (
                 <Box
                   key={filter}
@@ -465,8 +498,8 @@ export default function ResourceHub() {
                     px: 1.5,
                     py: 0.75,
                     borderRadius: radii.pill,
-                    bgcolor: index === 0 ? colors.tealAccent : cat?.bg,
-                    color: index === 0 ? colors.white : cat?.text,
+                    bgcolor: index === 0 ? 'var(--tag-default-fill)' : cat?.bg,
+                    color: index === 0 ? 'var(--tag-default-on-fill)' : cat?.text,
                     fontSize: fontSizes.base,
                     lineHeight: 1.2,
                   }}

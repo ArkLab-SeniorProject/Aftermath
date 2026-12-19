@@ -1,7 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, Link, Typography } from '../components/base-web';
 import { CardShell } from '../components/molecules/card-shell';
-import { colors } from '../theme';
 
 export default function LandingPage() {
   const navigate = useNavigate();
@@ -15,7 +14,7 @@ export default function LandingPage() {
       heroContent={
         <Typography
           variant='h6'
-          sx={{ color: colors.black, fontWeight: 700, letterSpacing: '0.02em' }}
+          sx={{ color: 'var(--text-primary)', fontWeight: 700, letterSpacing: '0.02em' }}
         >
           Aftermath
         </Typography>
@@ -41,16 +40,16 @@ export default function LandingPage() {
               fontSize: { xs: '2rem', sm: '2.4rem', md: '2.8rem' },
               lineHeight: 1.15,
               mb: { xs: 2.5, md: 3 },
-              color: 'text.primary',
+              color: 'var(--text-primary)',
             }}
           >
             A clear path forward.
           </Typography>
 
           <Typography
-            variant='body1'
+            variant='body'
             sx={{
-              color: 'text.primary',
+              color: 'var(--text-primary)',
               mb: 1.5,
               fontSize: { xs: '0.95rem', md: '1.05rem' },
             }}
@@ -59,14 +58,25 @@ export default function LandingPage() {
           </Typography>
 
           <Typography
-            variant='body1'
+            variant='body'
             sx={{
-              color: 'text.primary',
+              color: 'var(--text-primary)',
               mb: { xs: 4, md: 5 },
               fontSize: { xs: '0.95rem', md: '1.05rem' },
             }}
           >
-            Tell us a little about your situation, and we&rsquo;ll help you find your next step.
+            Answer a few questions, and we'll guide you through insurance, housing, and aid, one
+            step at a time.
+          </Typography>
+          <Typography
+            variant='body'
+            sx={{
+              color: 'var(--text-primary)',
+              mb: { xs: 4, md: 5 },
+              fontSize: { xs: '0.95rem', md: '1.05rem' },
+            }}
+          >
+            You can also create a plan to get ready for a future disaster.
           </Typography>
         </Box>
 
@@ -90,7 +100,7 @@ export default function LandingPage() {
           </Button>
 
           <Button
-            variant='contained'
+            variant='outlined'
             size='large'
             fullWidth
             sx={{ py: 1.75, fontSize: '0.95rem', mb: 3 }}
@@ -103,32 +113,32 @@ export default function LandingPage() {
             variant='caption'
             sx={{
               textAlign: 'center',
-              color: 'text.secondary',
+              color: 'var(--text-secondary)',
               display: 'block',
               mb: 3,
               fontSize: '0.8rem',
             }}
           >
-            Disclaimer: We do not collect or share your personal information.
+            We do not collect or share your personal information.
           </Typography>
         </Box>
       </Box>
 
       <Box sx={{ textAlign: 'center', pb: { xs: 4, md: 5 }, px: 3 }}>
-        <Typography variant='body2' sx={{ mb: 1, color: 'text.primary' }}>
+        <Typography variant='bodysmall' sx={{ mb: 1, color: 'var(--text-primary)' }}>
           Already have an account?{' '}
           <Link
             component='button'
-            variant='body2'
+            variant='bodysmall'
             onClick={() => navigate('/login')}
             underline='always'
-            sx={{ color: 'text.primary', fontWeight: 600 }}
+            sx={{ color: 'var(--text-primary)', fontWeight: 600 }}
           >
             Sign in
           </Link>
         </Typography>
 
-        <Typography variant='body2' sx={{ color: 'text.secondary', fontSize: '0.8rem' }}>
+        <Typography variant='bodysmall' sx={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
           Terms, privacy policy, and data use
         </Typography>
       </Box>

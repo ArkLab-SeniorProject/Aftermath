@@ -15,8 +15,8 @@ import {
   Typography,
 } from '../../components/base-web';
 import { QuestionBlock, StepDots } from '../../components/molecules/quiz';
-import type { RecoveryQuizAnswers } from '../recovery/quiz';
-import { situationToQuizAnswers } from '../../lib/situation-utils';
+import { QUIZ_CONTENT } from '../../components/molecules/quiz/content';
+import { ProfilePageShell } from '../../components/profile';
 import {
   CreateSituationDocument,
   type CreateSituationInput,
@@ -33,7 +33,8 @@ import {
   type UpdateSituationMutationVariables,
 } from '../../generated';
 import { apolloClient } from '../../lib/apollo-client';
-import { ProfilePageShell } from '../../components/profile';
+import { ZIP_CODE_VERIFICATION_ERROR, situationToQuizAnswers } from '../../lib/situation-utils';
+import type { RecoveryQuizAnswers } from '../recovery/quiz';
 import {
   helpDetailOptions,
   helpTypeOptions,
@@ -121,9 +122,16 @@ const EMPTY_ANSWERS: AnswerState = {
   helpDetails: [],
   insurance: [],
   homeStatus: '',
-  primaryResidence: true,
+  primaryResidence: false,
   household: [],
 };
+
+const JUST_ME_COMPATIBLE = ['just_me', 'access_needs', 'pets', 'older', 'medical_needs'];
+
+function normalizeHousehold(household: string[]): string[] {
+  if (!household.includes('just_me')) return household;
+  return household.filter((v) => JUST_ME_COMPATIBLE.includes(v));
+}
 
 function optionLabel(value: string) {
   return helpDetailOptions.find(([option]) => option === value)?.[1] ?? value;
@@ -176,7 +184,7 @@ export default function EditSituationPage() {
       insurance: restored.insurance,
       homeStatus: restored.homeStatus,
       primaryResidence: restored.primaryResidence,
-      household: restored.household,
+      household: normalizeHousehold(restored.household),
     });
   }, [loading, situation]);
 
@@ -280,7 +288,7 @@ export default function EditSituationPage() {
       });
       const location = data?.geocodeZip;
       if (!location) {
-        setZipError('We could not verify that ZIP code. Check it and try again.');
+        setZipError(ZIP_CODE_VERIFICATION_ERROR);
         return false;
       }
 
@@ -290,7 +298,8 @@ export default function EditSituationPage() {
       }));
       return true;
     } catch (error) {
-      setZipError(error instanceof Error ? error.message : 'Unable to verify that ZIP code.');
+      console.error('[EditSituation] ZIP lookup failed:', error);
+      setZipError(ZIP_CODE_VERIFICATION_ERROR);
       return false;
     }
   }
@@ -395,7 +404,11 @@ export default function EditSituationPage() {
           <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
             <StepDots current={step} total={STEP_COUNT} />
           </Box>
-          <Typography variant='body2' color='text.secondary' sx={{ mb: 2, textAlign: 'center' }}>
+          <Typography
+            variant='bodysmall'
+            color='var(--text-secondary)'
+            sx={{ mb: 2, textAlign: 'center' }}
+          >
             Question {step + 1} of {STEP_COUNT}
           </Typography>
 
@@ -406,16 +419,14 @@ export default function EditSituationPage() {
           )}
 
           {step === 0 && (
-            <QuestionBlock
-              title='Where are you located?'
-              hint='We use your ZIP code to find disasters and help near you.'
-            >
+            <QuestionBlock title={QUIZ_CONTENT.location.title} hint={QUIZ_CONTENT.location.hint}>
               <TextField
-                label='ZIP code'
-                placeholder='Ex. 90001'
+                label={QUIZ_CONTENT.location.label}
+                placeholder={QUIZ_CONTENT.location.placeholder}
                 value={answers.zipCode}
                 onChange={(event) => {
                   const zipCode = event.target.value.replace(/\D/g, '').slice(0, 5);
+                  setZipError('');
                   setAnswers((current) => ({
                     ...current,
                     zipCode,
@@ -537,7 +548,7 @@ export default function EditSituationPage() {
               hint='These follow-up questions depend on the help you selected.'
             >
               {answers.helpTypes.includes('unsure') ? (
-                <Typography variant='body2' color='text.secondary'>
+                <Typography variant='bodysmall' color='var(--text-secondary)'>
                   We’ll start with general recovery guidance.
                 </Typography>
               ) : (
@@ -637,10 +648,7 @@ export default function EditSituationPage() {
           )}
 
           {step === 5 && (
-            <QuestionBlock
-              title='Which best describes your home?'
-              hint='This helps us show the kinds of help that may apply to you.'
-            >
+            <QuestionBlock title={QUIZ_CONTENT.home.title} hint={QUIZ_CONTENT.home.hint}>
               <RadioGroup
                 value={answers.homeStatus}
                 onChange={(event) =>
@@ -669,33 +677,55 @@ export default function EditSituationPage() {
                     }
                   />
                 }
-                label='This is where I live most of the year'
+                label={QUIZ_CONTENT.primaryResidence}
                 sx={{ mt: 1 }}
               />
             </QuestionBlock>
           )}
 
           {step === 6 && (
-            <QuestionBlock title="Who's in your home?" hint='Select all that apply.'>
+            <QuestionBlock title={QUIZ_CONTENT.household.title} hint={QUIZ_CONTENT.household.hint}>
               <FormGroup>
-                {householdOptions.map((option) => (
-                  <FormControlLabel
-                    key={option.value}
-                    control={
-                      <Checkbox
-                        checked={answers.household.includes(option.value)}
-                        onChange={() =>
-                          setAnswers((current) => ({
-                            ...current,
-                            household: toggle(current.household, option.value),
-                          }))
-                        }
-                      />
-                    }
-                    label={option.label}
-                    sx={{ mb: 0.5 }}
-                  />
-                ))}
+                {householdOptions.map((option) => {
+                  const justMe = answers.household.includes('just_me');
+                  const alwaysEnabled = JUST_ME_COMPATIBLE;
+                  const disabled = justMe && !alwaysEnabled.includes(option.value);
+                  return (
+                    <FormControlLabel
+                      key={option.value}
+                      control={
+                        <Checkbox
+                          checked={answers.household.includes(option.value)}
+                          disabled={disabled}
+                          onChange={() => {
+                            if (option.value === 'just_me') {
+                              setAnswers((current) => {
+                                const wasJustMe = current.household.includes('just_me');
+                                if (wasJustMe) {
+                                  return {
+                                    ...current,
+                                    household: current.household.filter((v) => v !== 'just_me'),
+                                  };
+                                }
+                                return {
+                                  ...current,
+                                  household: normalizeHousehold(['just_me', ...current.household]),
+                                };
+                              });
+                            } else {
+                              setAnswers((current) => ({
+                                ...current,
+                                household: toggle(current.household, option.value),
+                              }));
+                            }
+                          }}
+                        />
+                      }
+                      label={option.label}
+                      sx={{ mb: 0.5 }}
+                    />
+                  );
+                })}
               </FormGroup>
             </QuestionBlock>
           )}

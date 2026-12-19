@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Box, Button, IconButton, Link, Typography } from '../../components/base-web';
+import { useAuth } from '../../auth/useAuth';
+import { Box, IconButton, Link, TextAction, Typography } from '../../components/base-web';
 import { ArrowBack, Close } from '../../components/icons';
 import { CardShell } from '../../components/molecules/card-shell';
-import { colors } from '../../theme';
+import { QuizExitDialog } from '../../components/molecules/quiz';
 import type { RecoveryQuizAnswers } from './quiz';
 
 interface StaySafeRouteState {
@@ -34,6 +36,8 @@ const safetyResources = [
 export default function StaySafe() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const state = location.state as StaySafeRouteState | null;
 
   if (!state?.answers || state.answers.timeline !== 'happeningNow') {
@@ -72,14 +76,14 @@ export default function StaySafe() {
           <IconButton
             onClick={resumeQuiz}
             aria-label='Back to disaster timing question'
-            sx={{ color: colors.black, width: 40, height: 40 }}
+            sx={{ color: 'var(--text-primary)', width: 40, height: 40 }}
           >
             <ArrowBack />
           </IconButton>
           <IconButton
-            onClick={() => navigate('/')}
+            onClick={() => setExitDialogOpen(true)}
             aria-label='Close safety information'
-            sx={{ color: colors.black, width: 40, height: 40 }}
+            sx={{ color: 'var(--text-primary)', width: 40, height: 40 }}
           >
             <Close />
           </IconButton>
@@ -89,7 +93,7 @@ export default function StaySafe() {
           variant='h4'
           component='h1'
           sx={{
-            color: colors.black,
+            color: 'var(--text-primary)',
             fontSize: { xs: '2rem', sm: '2.25rem' },
             lineHeight: 1.2,
             fontWeight: 700,
@@ -99,9 +103,9 @@ export default function StaySafe() {
           Stay safe first
         </Typography>
         <Typography
-          variant='body1'
+          variant='body'
           sx={{
-            color: colors.mediumGray,
+            color: 'var(--text-tertiary)',
             fontSize: '1rem',
             lineHeight: 1.5,
             mb: 3.5,
@@ -117,19 +121,23 @@ export default function StaySafe() {
               key={resource.title}
               sx={{
                 p: { xs: 2, sm: 2.5 },
-                border: `1px solid ${colors.border}`,
-                borderRadius: 3,
-                boxShadow: '0 5px 12px rgba(0,0,0,0.06)',
+                border: '1px solid var(--primary-200)',
+                borderRadius: 16,
+                background: 'var(--surface-default)',
+                boxShadow: '0 2px 10px color-mix(in srgb, var(--neutral-950) 15%, transparent)',
               }}
             >
               <Typography
                 variant='h6'
-                component='h2'
-                sx={{ color: colors.black, fontWeight: 700, mb: 0.75 }}
+                component='h3'
+                sx={{ color: 'var(--text-primary)', fontWeight: 700, mb: 0.75 }}
               >
                 {resource.title}
               </Typography>
-              <Typography variant='body2' sx={{ color: colors.mediumGray, lineHeight: 1.5, mb: 2 }}>
+              <Typography
+                variant='body'
+                sx={{ color: 'var(--text-primary)', lineHeight: 1.5, mb: 2 }}
+              >
                 {resource.description}
               </Typography>
               <Link
@@ -144,13 +152,16 @@ export default function StaySafe() {
                   minHeight: 44,
                   px: 2,
                   borderRadius: 999,
-                  bgcolor: colors.teal,
-                  color: colors.white,
+                  bgcolor: 'var(--action-primary-default)',
+                  color: 'var(--action-primary-on)',
                   fontSize: '1rem',
                   fontWeight: 600,
                   textAlign: 'center',
                   textDecoration: 'none',
-                  '&:hover': { bgcolor: '#0A3B50', color: colors.white },
+                  '&:hover': {
+                    bgcolor: 'var(--action-primary-hover)',
+                    color: 'var(--action-primary-on)',
+                  },
                 }}
               >
                 {resource.action}
@@ -158,16 +169,17 @@ export default function StaySafe() {
             </Box>
           ))}
         </Box>
-        <Button
-          variant='contained'
-          size='large'
-          fullWidth
-          sx={{ mt: 3, py: 1.75 }}
-          onClick={continueQuiz}
-        >
-          Next
-        </Button>
+        <TextAction onClick={continueQuiz}>Back to my questions</TextAction>
+        <Typography variant='caption' color='var(--text-secondary)' sx={{ textAlign: 'center' }}>
+          When you're safe, keep building your plan.
+        </Typography>
       </Box>
+      <QuizExitDialog
+        open={exitDialogOpen}
+        onClose={() => setExitDialogOpen(false)}
+        onSave={() => navigate(user ? '/' : '/create-account')}
+        onLeave={() => navigate('/')}
+      />
     </CardShell>
   );
 }
