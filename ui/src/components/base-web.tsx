@@ -144,6 +144,7 @@ type BoxProps = Omit<React.HTMLAttributes<HTMLElement>, 'onSubmit' | 'onClick'> 
   href?: string;
   target?: string;
   rel?: string;
+  noValidate?: boolean;
   onClick?: React.MouseEventHandler<HTMLElement>;
   onSubmit?: React.FormEventHandler<HTMLFormElement>;
 };
@@ -174,13 +175,12 @@ const typographyVariants: Record<string, StyleMap> = {
   h5: { fontSize: '1.25rem', lineHeight: 1.4, fontWeight: 600 },
   h6: { fontSize: '1.125rem', lineHeight: 1.45, fontWeight: 600 },
   subtitle1: typography.bodyDefault,
-  subtitle2: typography.labelDefault,
-  bodyLarge: typography.bodyLarge,
-  'body-large': typography.bodyLarge,
-  body1: typography.bodyDefault,
-  body2: typography.labelDefault,
-  caption: typography.labelDefault,
-  overline: { ...typography.labelDefault, textTransform: 'uppercase' },
+  subtitle2: typography.bodySmallDefault,
+  buttonLabel: typography.buttonLabel,
+  body: typography.bodyDefault,
+  bodysmall: typography.bodySmallDefault,
+  caption: typography.captionDefault,
+  overline: { ...typography.bodySmallDefault, textTransform: 'uppercase' },
 };
 
 const variantTags: Record<string, keyof React.JSX.IntrinsicElements & string> = {
@@ -190,12 +190,16 @@ const variantTags: Record<string, keyof React.JSX.IntrinsicElements & string> = 
   h4: 'h4',
   h5: 'h5',
   h6: 'h6',
-  body1: 'p',
-  body2: 'p',
+  subtitle1: 'p',
+  subtitle2: 'p',
+  body: 'p',
+  bodysmall: 'p',
+  caption: 'p',
+  overline: 'p',
 };
 
 export function Typography({
-  variant = 'body1',
+  variant = 'body',
   component,
   color,
   fontWeight,
@@ -274,8 +278,8 @@ export function Button({
       overrides={{
         BaseButton: {
           style: {
+            ...typography.buttonLabel,
             width: fullWidth ? '100%' : undefined,
-            fontWeight: 600,
             ...(outlined
               ? {
                   color:
@@ -330,6 +334,7 @@ type TextFieldProps = Omit<React.ComponentProps<typeof BaseInput>, 'overrides'> 
   label?: React.ReactNode;
   helperText?: React.ReactNode;
   fullWidth?: boolean;
+  error?: boolean;
   sx?: SxProp;
   inputProps?: Pick<
     React.InputHTMLAttributes<HTMLInputElement>,
@@ -341,6 +346,7 @@ export function TextField({
   label,
   helperText,
   fullWidth,
+  error,
   sx,
   inputProps,
   ...props
@@ -363,16 +369,39 @@ export function TextField({
       <BaseInput
         {...props}
         {...inputProps}
+        error={error}
         overrides={{
           Root: {
-            style: { width: '100%', paddingRight: 0, backgroundColor: 'var(--surface-default)' },
+            style: ({ $error }: { $error?: boolean }) => ({
+              width: '100%',
+              paddingRight: 0,
+              backgroundColor: 'var(--surface-default)',
+              borderTopColor: $error ? 'var(--status-active-border)' : 'var(--border-strong)',
+              borderRightColor: $error ? 'var(--status-active-border)' : 'var(--border-strong)',
+              borderBottomColor: $error ? 'var(--status-active-border)' : 'var(--border-strong)',
+              borderLeftColor: $error ? 'var(--status-active-border)' : 'var(--border-strong)',
+              borderTopWidth: '2px',
+              borderRightWidth: '2px',
+              borderBottomWidth: '2px',
+              borderLeftWidth: '2px',
+              borderTopStyle: 'solid',
+              borderRightStyle: 'solid',
+              borderBottomStyle: 'solid',
+              borderLeftStyle: 'solid',
+              borderRadius: radii.control,
+              ':focus-within': {
+                borderColor: $error ? 'var(--status-active-border)' : 'var(--border-focus)',
+              },
+            }),
           },
           InputContainer: {
             style: {
               borderRadius: radii.control,
               backgroundColor: 'var(--surface-default)',
-              borderColor: 'var(--border-strong)',
-              ':focus-within': { borderColor: 'var(--border-focus)', borderWidth: '2px' },
+              borderLeftWidth: '0px',
+              borderRightWidth: '0px',
+              borderTopWidth: '0px',
+              borderBottomWidth: '0px',
             },
           },
           Input: {
@@ -813,6 +842,7 @@ type ModalDialogProps = {
   children?: React.ReactNode;
   onClose?: React.ComponentProps<typeof Modal>['onClose'];
   disableEscapeKeyDown?: boolean;
+  backdropColor?: string;
   size?: string;
   sx?: SxProp;
 };
@@ -822,6 +852,7 @@ export function Dialog({
   children,
   onClose,
   disableEscapeKeyDown,
+  backdropColor,
   size = 'min(560px, calc(100vw - 48px))',
   sx,
 }: ModalDialogProps) {
@@ -831,7 +862,12 @@ export function Dialog({
       closeable={!disableEscapeKeyDown}
       onClose={onClose}
       size={size}
-      overrides={{ Root: { style: { zIndex: 1300 } } }}
+      overrides={{
+        Root: { style: { zIndex: 1300 } },
+        ...(backdropColor
+          ? { DialogContainer: { style: { backgroundColor: backdropColor } } }
+          : {}),
+      }}
     >
       <Box
         sx={{
@@ -864,7 +900,7 @@ export function DialogContent({ children }: { children?: React.ReactNode }) {
 
 export function DialogContentText({ children, sx }: BoxProps) {
   return (
-    <Typography variant='body2' sx={{ color: 'var(--text-secondary)', ...sx }}>
+    <Typography variant='bodysmall' sx={{ color: 'var(--text-secondary)', ...sx }}>
       {children}
     </Typography>
   );
@@ -872,4 +908,68 @@ export function DialogContentText({ children, sx }: BoxProps) {
 
 export function DialogActions({ children, sx }: { children?: React.ReactNode; sx?: SxProp }) {
   return <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, ...sx }}>{children}</Box>;
+}
+
+export function FieldError({
+  id,
+  children,
+  sx,
+}: {
+  id?: string;
+  children: React.ReactNode;
+  sx?: SxProp;
+}) {
+  return (
+    <Typography
+      id={id}
+      variant='bodysmall'
+      role='alert'
+      sx={{ color: 'var(--red-500)', fontStyle: 'italic', mt: 0.5, ...sx }}
+    >
+      {children}
+    </Typography>
+  );
+}
+
+export function TextAction({
+  onClick,
+  disabled,
+  children,
+  sx,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+  sx?: SxProp;
+}) {
+  const [css] = useStyletron();
+  const styles = toStyle({
+    textDecoration: 'underline',
+    cursor: disabled ? 'default' : 'pointer',
+    opacity: disabled ? 0.5 : 1,
+    textAlign: 'center',
+    py: 1,
+    ...sx,
+  });
+  return (
+    <button
+      type='button'
+      disabled={disabled}
+      onClick={onClick}
+      className={css({
+        ...styles,
+        background: 'none',
+        border: 'none',
+        padding: 0,
+        margin: 0,
+        fontFamily: 'inherit',
+        fontSize: 'inherit',
+        color: 'var(--text-secondary)',
+        width: '100%',
+        ...typographyVariants.bodysmall,
+      })}
+    >
+      {children}
+    </button>
+  );
 }

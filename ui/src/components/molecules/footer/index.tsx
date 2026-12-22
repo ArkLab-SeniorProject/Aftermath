@@ -12,7 +12,7 @@ export function Footer() {
         borderColor: 'var(--border-default)',
       }}
     >
-      <Typography variant='body2' color='var(--text-secondary)' align='center'>
+      <Typography variant='bodysmall' color='var(--text-secondary)' align='center'>
         Senior Project — Base Application
       </Typography>
     </Box>

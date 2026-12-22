@@ -1,5 +1,8 @@
 import type { RecoveryQuizAnswers } from '../pages/recovery/quiz';
 
+export const ZIP_CODE_VERIFICATION_ERROR =
+  'We could not verify that ZIP code. Check it and try again.';
+
 export function quizAnswersToInput(answers: RecoveryQuizAnswers) {
   const loc = answers.location;
   return {

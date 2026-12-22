@@ -325,7 +325,11 @@ function AccountFieldRow({
 }) {
   return (
     <Box>
-      <Typography variant='body2' fontWeight={500} sx={{ mb: 0.5, color: 'var(--text-primary)' }}>
+      <Typography
+        variant='bodysmall'
+        fontWeight={500}
+        sx={{ mb: 0.5, color: 'var(--text-primary)' }}
+      >
         {label}
       </Typography>
       <Box sx={{ position: 'relative' }}>

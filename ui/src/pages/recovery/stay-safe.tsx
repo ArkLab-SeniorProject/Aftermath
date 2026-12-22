@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Box, Button, IconButton, Link, Typography } from '../../components/base-web';
+import { useAuth } from '../../auth/useAuth';
+import { Box, IconButton, Link, TextAction, Typography } from '../../components/base-web';
 import { ArrowBack, Close } from '../../components/icons';
 import { CardShell } from '../../components/molecules/card-shell';
+import { QuizExitDialog } from '../../components/molecules/quiz';
 import type { RecoveryQuizAnswers } from './quiz';
 
 interface StaySafeRouteState {
@@ -33,6 +36,8 @@ const safetyResources = [
 export default function StaySafe() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const state = location.state as StaySafeRouteState | null;
 
   if (!state?.answers || state.answers.timeline !== 'happeningNow') {
@@ -76,7 +81,7 @@ export default function StaySafe() {
             <ArrowBack />
           </IconButton>
           <IconButton
-            onClick={() => navigate('/')}
+            onClick={() => setExitDialogOpen(true)}
             aria-label='Close safety information'
             sx={{ color: 'var(--text-primary)', width: 40, height: 40 }}
           >
@@ -98,7 +103,7 @@ export default function StaySafe() {
           Stay safe first
         </Typography>
         <Typography
-          variant='body1'
+          variant='body'
           sx={{
             color: 'var(--text-tertiary)',
             fontSize: '1rem',
@@ -124,14 +129,14 @@ export default function StaySafe() {
             >
               <Typography
                 variant='h6'
-                component='h2'
+                component='h3'
                 sx={{ color: 'var(--text-primary)', fontWeight: 700, mb: 0.75 }}
               >
                 {resource.title}
               </Typography>
               <Typography
-                variant='body2'
-                sx={{ color: 'var(--text-tertiary)', lineHeight: 1.5, mb: 2 }}
+                variant='body'
+                sx={{ color: 'var(--text-primary)', lineHeight: 1.5, mb: 2 }}
               >
                 {resource.description}
               </Typography>
@@ -164,16 +169,17 @@ export default function StaySafe() {
             </Box>
           ))}
         </Box>
-        <Button
-          variant='contained'
-          size='large'
-          fullWidth
-          sx={{ mt: 3, py: 1.75 }}
-          onClick={continueQuiz}
-        >
-          Next
-        </Button>
+        <TextAction onClick={continueQuiz}>Back to my questions</TextAction>
+        <Typography variant='caption' color='var(--text-secondary)' sx={{ textAlign: 'center' }}>
+          When you're safe, keep building your plan.
+        </Typography>
       </Box>
+      <QuizExitDialog
+        open={exitDialogOpen}
+        onClose={() => setExitDialogOpen(false)}
+        onSave={() => navigate(user ? '/' : '/create-account')}
+        onLeave={() => navigate('/')}
+      />
     </CardShell>
   );
 }

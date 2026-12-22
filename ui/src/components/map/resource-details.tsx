@@ -192,7 +192,7 @@ export function ResourceDetails({ resource, onClose }: ResourceDetailsProps) {
           </Button>
         </Box>
 
-        <Typography variant='caption' color='var(--text-secondary)' component='p' sx={{ mt: 2 }}>
+        <Typography variant='caption' color='var(--text-secondary)' sx={{ mt: 2 }}>
           Info from OpenStreetMap contributors and may be out of date.
         </Typography>
       </Box>
@@ -203,10 +203,10 @@ export function ResourceDetails({ resource, onClose }: ResourceDetailsProps) {
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <Box sx={{ borderBottom: '1px solid var(--border-default)', py: 1.25 }}>
-      <Typography variant='caption' color='var(--text-secondary)' component='p'>
+      <Typography variant='caption' color='var(--text-secondary)'>
         {label}
       </Typography>
-      <Typography variant='body2' component='div'>
+      <Typography variant='bodysmall' component='div'>
         {children}
       </Typography>
     </Box>

@@ -438,6 +438,12 @@ body {
   font-family: var(--font-family-body);
 }
 
+#root button {
+  font-size: var(--button-label-font-size);
+  line-height: var(--button-label-line-height);
+  font-weight: var(--button-label-font-weight);
+}
+
 #root h1,
 #root h2,
 #root h3,

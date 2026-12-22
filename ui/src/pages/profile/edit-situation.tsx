@@ -15,6 +15,7 @@ import {
   Typography,
 } from '../../components/base-web';
 import { QuestionBlock, StepDots } from '../../components/molecules/quiz';
+import { QUIZ_CONTENT } from '../../components/molecules/quiz/content';
 import { ProfilePageShell } from '../../components/profile';
 import {
   CreateSituationDocument,
@@ -32,7 +33,7 @@ import {
   type UpdateSituationMutationVariables,
 } from '../../generated';
 import { apolloClient } from '../../lib/apollo-client';
-import { situationToQuizAnswers } from '../../lib/situation-utils';
+import { ZIP_CODE_VERIFICATION_ERROR, situationToQuizAnswers } from '../../lib/situation-utils';
 import type { RecoveryQuizAnswers } from '../recovery/quiz';
 import {
   helpDetailOptions,
@@ -287,7 +288,7 @@ export default function EditSituationPage() {
       });
       const location = data?.geocodeZip;
       if (!location) {
-        setZipError('We could not verify that ZIP code. Check it and try again.');
+        setZipError(ZIP_CODE_VERIFICATION_ERROR);
         return false;
       }
 
@@ -297,7 +298,8 @@ export default function EditSituationPage() {
       }));
       return true;
     } catch (error) {
-      setZipError(error instanceof Error ? error.message : 'Unable to verify that ZIP code.');
+      console.error('[EditSituation] ZIP lookup failed:', error);
+      setZipError(ZIP_CODE_VERIFICATION_ERROR);
       return false;
     }
   }
@@ -403,7 +405,7 @@ export default function EditSituationPage() {
             <StepDots current={step} total={STEP_COUNT} />
           </Box>
           <Typography
-            variant='body2'
+            variant='bodysmall'
             color='var(--text-secondary)'
             sx={{ mb: 2, textAlign: 'center' }}
           >
@@ -417,16 +419,14 @@ export default function EditSituationPage() {
           )}
 
           {step === 0 && (
-            <QuestionBlock
-              title='Where are you located?'
-              hint='We use your ZIP code to find disasters and help near you.'
-            >
+            <QuestionBlock title={QUIZ_CONTENT.location.title} hint={QUIZ_CONTENT.location.hint}>
               <TextField
-                label='ZIP code'
-                placeholder='Ex. 90001'
+                label={QUIZ_CONTENT.location.label}
+                placeholder={QUIZ_CONTENT.location.placeholder}
                 value={answers.zipCode}
                 onChange={(event) => {
                   const zipCode = event.target.value.replace(/\D/g, '').slice(0, 5);
+                  setZipError('');
                   setAnswers((current) => ({
                     ...current,
                     zipCode,
@@ -548,7 +548,7 @@ export default function EditSituationPage() {
               hint='These follow-up questions depend on the help you selected.'
             >
               {answers.helpTypes.includes('unsure') ? (
-                <Typography variant='body2' color='var(--text-secondary)'>
+                <Typography variant='bodysmall' color='var(--text-secondary)'>
                   We’ll start with general recovery guidance.
                 </Typography>
               ) : (
@@ -648,10 +648,7 @@ export default function EditSituationPage() {
           )}
 
           {step === 5 && (
-            <QuestionBlock
-              title='Which best describes your home?'
-              hint='This helps us show the kinds of help that may apply to you.'
-            >
+            <QuestionBlock title={QUIZ_CONTENT.home.title} hint={QUIZ_CONTENT.home.hint}>
               <RadioGroup
                 value={answers.homeStatus}
                 onChange={(event) =>
@@ -680,14 +677,14 @@ export default function EditSituationPage() {
                     }
                   />
                 }
-                label='This is where I live most of the year'
+                label={QUIZ_CONTENT.primaryResidence}
                 sx={{ mt: 1 }}
               />
             </QuestionBlock>
           )}
 
           {step === 6 && (
-            <QuestionBlock title="Who's in your home?" hint='Select all that apply.'>
+            <QuestionBlock title={QUIZ_CONTENT.household.title} hint={QUIZ_CONTENT.household.hint}>
               <FormGroup>
                 {householdOptions.map((option) => {
                   const justMe = answers.household.includes('just_me');

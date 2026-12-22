@@ -7,22 +7,32 @@ import {
   Button,
   Checkbox,
   CircularProgress,
+  FieldError,
   FormControlLabel,
   FormGroup,
   IconButton,
   Radio,
   RadioGroup,
+  TextAction,
   TextField,
   Typography,
 } from '../../components/base-web';
 import { ArrowBack, Close } from '../../components/icons';
 import { CardShell } from '../../components/molecules/card-shell';
-import { QuestionBlock, StepDots } from '../../components/molecules/quiz';
+import { QuestionBlock, QuizExitDialog, StepDots } from '../../components/molecules/quiz';
+import {
+  HOME_OPTIONS,
+  HOUSEHOLD_OPTIONS,
+  QUIZ_CONTENT,
+} from '../../components/molecules/quiz/content';
 import {
   CreateSituationDocument,
   type CreateSituationInput,
   type CreateSituationMutation,
   type CreateSituationMutationVariables,
+  GeocodeZipDocument,
+  type GeocodeZipQuery,
+  type GeocodeZipQueryVariables,
   GetSituationsByUserDocument,
   type GetSituationsByUserQuery,
   type GetSituationsByUserQueryVariables,
@@ -33,27 +43,7 @@ import {
   type UpdateSituationMutationVariables,
 } from '../../generated';
 import { apolloClient } from '../../lib/apollo-client';
-
-const HOME_OPTIONS = [
-  ['own', 'I own my home'],
-  ['own_not_land', "I own my home but not the land it's on"],
-  ['rent', 'I rent my home'],
-  ['unstable_housing', "I don't have stable housing right now"],
-  ['prefer_not', 'Prefer not to say'],
-] as const;
-
-const HOUSEHOLD_OPTIONS = [
-  ['just_me', 'Just me'],
-  ['partner', 'A partner or spouse'],
-  ['kids', 'Children'],
-  ['older', 'Someone 65 or older, including me'],
-  ['medical_needs', 'Someone with medical needs, including me'],
-  ['access_needs', 'Someone with a disability, including me'],
-  ['family', 'Other family or friends'],
-  ['roommates', 'Roommates'],
-  ['pets', 'Pets'],
-  ['prefer_not', 'Prefer not to say'],
-] as const;
+import { ZIP_CODE_VERIFICATION_ERROR } from '../../lib/situation-utils';
 
 const JUST_ME_COMPATIBLE = ['just_me', 'access_needs', 'pets', 'older', 'medical_needs'];
 
@@ -261,10 +251,14 @@ export default function PreparednessQuiz() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<PreparednessAnswers>(EMPTY_ANSWERS);
   const [situationId, setSituationId] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [resolvedFor, setResolvedFor] = useState<string | null>(null);
+  const [exitDialogOpen, setExitDialogOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -323,6 +317,54 @@ export default function PreparednessQuiz() {
         ? current.household.filter((item) => item !== value)
         : [...current.household, value],
     }));
+  };
+
+  const resolveLocation = async (): Promise<boolean> => {
+    const zip = answers.zip.trim();
+    if (resolvedFor === zip && answers.location) return true;
+
+    setLocating(true);
+    setLocationError(null);
+    try {
+      const { data } = await apolloClient.query<GeocodeZipQuery, GeocodeZipQueryVariables>({
+        query: GeocodeZipDocument,
+        variables: { zip },
+        fetchPolicy: 'network-only',
+      });
+      const result = data?.geocodeZip ?? null;
+      if (!result) {
+        setLocationError(ZIP_CODE_VERIFICATION_ERROR);
+        return false;
+      }
+
+      setAnswers((current) => ({
+        ...current,
+        location: {
+          zip: result.zip ?? zip,
+          city: result.city,
+          stateCode: result.stateCode,
+          stateFips: result.stateFips,
+          countyFips: result.countyFips,
+          countyName: result.countyName,
+          latitude: result.latitude,
+          longitude: result.longitude,
+          precision: result.precision,
+        },
+      }));
+      setResolvedFor(zip);
+      return true;
+    } catch (error) {
+      console.error('[PreparednessQuiz] location lookup failed:', error);
+      setLocationError(ZIP_CODE_VERIFICATION_ERROR);
+      return false;
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const handleNext = async () => {
+    if (step === 0 && !(await resolveLocation())) return;
+    setStep((current) => current + 1);
   };
 
   const persistAnswers = async () => {
@@ -448,7 +490,7 @@ export default function PreparednessQuiz() {
           <ArrowBack />
         </IconButton>
         <StepDots current={step} total={QUESTION_COUNT} />
-        <IconButton onClick={() => navigate('/')} size='small' aria-label='close'>
+        <IconButton onClick={() => setExitDialogOpen(true)} size='small' aria-label='close'>
           <Close />
         </IconButton>
       </Box>
@@ -470,51 +512,64 @@ export default function PreparednessQuiz() {
           </Alert>
         )}
         {step === 0 && (
-          <Question
-            title='Where are you located?'
-            hint='We use your ZIP code to find information and resources for your area.'
-          >
+          <Question title={QUIZ_CONTENT.location.title} hint={QUIZ_CONTENT.location.hint}>
             <TextField
-              label='Enter your zipcode'
-              placeholder='Ex. 90001'
+              label={QUIZ_CONTENT.location.label}
+              placeholder={QUIZ_CONTENT.location.placeholder}
               value={answers.zip}
-              onChange={(event) =>
+              onChange={(event) => {
+                const zip = event.target.value.replace(/\D/g, '').slice(0, 5);
+                setLocationError(null);
+                setResolvedFor(null);
                 setAnswers((current) => ({
                   ...current,
-                  zip: event.target.value.replace(/\D/g, '').slice(0, 5),
-                }))
-              }
+                  zip,
+                  location: null,
+                }));
+              }}
               inputProps={{ inputMode: 'numeric', maxLength: 5 }}
               autoComplete='postal-code'
+              error={!!locationError}
+              aria-describedby={locationError ? 'zip-error' : undefined}
               fullWidth
               autoFocus
             />
+            {locationError && <FieldError id='zip-error'>{locationError}</FieldError>}
           </Question>
         )}
         {step === 1 && (
-          <Question
-            title='Which best describes your home?'
-            hint='This helps us show the kinds of help that may apply to you.'
-          >
+          <Question title={QUIZ_CONTENT.home.title} hint={QUIZ_CONTENT.home.hint}>
             <RadioGroup
               value={answers.home}
               onChange={(event) =>
                 setAnswers((current) => ({ ...current, home: event.target.value }))
               }
             >
-              {HOME_OPTIONS.map(([value, label]) => (
+              {HOME_OPTIONS.map(({ value, label }) => (
                 <FormControlLabel key={value} value={value} control={<Radio />} label={label} />
               ))}
             </RadioGroup>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={answers.primaryResidence}
+                  onChange={(event) =>
+                    setAnswers((current) => ({
+                      ...current,
+                      primaryResidence: event.target.checked,
+                    }))
+                  }
+                />
+              }
+              label={QUIZ_CONTENT.primaryResidence}
+              sx={{ mt: 1 }}
+            />
           </Question>
         )}
         {step === 2 && (
-          <Question
-            title='Who’s in your home?'
-            hint='This helps us point you to help that fits everyone in your home. Select all that apply.'
-          >
+          <Question title={QUIZ_CONTENT.household.title} hint={QUIZ_CONTENT.household.hint}>
             <FormGroup>
-              {HOUSEHOLD_OPTIONS.map(([value, label]) => {
+              {HOUSEHOLD_OPTIONS.map(({ value, label }) => {
                 const justMe = answers.household.includes('just_me');
                 const alwaysEnabled = JUST_ME_COMPATIBLE;
                 const disabled = justMe && !alwaysEnabled.includes(value);
@@ -555,15 +610,12 @@ export default function PreparednessQuiz() {
           </Question>
         )}
         {step === 3 && (
-          <Question
-            title='What would you like us to call you?'
-            hint='Sharing your first name or nickname is optional. This helps us tailor the website to you.'
-          >
-            <Typography variant='body2' sx={{ mb: 1, fontWeight: 500 }}>
-              Name or nickname
+          <Question title={QUIZ_CONTENT.name.title} hint={QUIZ_CONTENT.name.hint}>
+            <Typography variant='bodysmall' sx={{ mb: 1, fontWeight: 500 }}>
+              {QUIZ_CONTENT.name.label}
             </Typography>
             <TextField
-              placeholder='Ex. Dahlia'
+              placeholder={QUIZ_CONTENT.name.placeholder}
               value={answers.name}
               onChange={(event) =>
                 setAnswers((current) => ({ ...current, name: event.target.value }))
@@ -589,23 +641,31 @@ export default function PreparednessQuiz() {
           variant='contained'
           size='large'
           fullWidth
-          disabled={!canContinue || saving}
-          onClick={() => (step === QUESTION_COUNT - 1 ? void save() : setStep(step + 1))}
+          disabled={!canContinue || saving || locating}
+          onClick={() => (step === QUESTION_COUNT - 1 ? void save() : void handleNext())}
           sx={{ py: 1.75, mb: 1.5 }}
         >
-          {saving ? 'Saving…' : step === QUESTION_COUNT - 1 ? 'See my plan' : 'Next'}
+          {locating ? (
+            <CircularProgress size={24} color='inherit' aria-label='Finding your location' />
+          ) : saving ? (
+            'Saving…'
+          ) : step === QUESTION_COUNT - 1 ? (
+            'See my plan'
+          ) : (
+            'Next'
+          )}
         </Button>
-        <Button
-          variant='outlined'
-          size='large'
-          fullWidth
-          disabled={saving}
-          onClick={() => void handleSaveAndExit()}
-          sx={{ py: 1.75 }}
-        >
+        <TextAction onClick={() => void handleSaveAndExit()} disabled={saving}>
           Save and come back later
-        </Button>
+        </TextAction>
       </Box>
+      <QuizExitDialog
+        open={exitDialogOpen}
+        onClose={() => setExitDialogOpen(false)}
+        onSave={() => void handleSaveAndExit()}
+        onLeave={() => navigate('/')}
+        saving={saving}
+      />
     </QuizCard>
   );
 }

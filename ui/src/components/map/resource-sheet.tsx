@@ -219,19 +219,19 @@ export function ResourceSheet({
         )}
 
         {!loading && error && (
-          <Typography variant='body2' color='var(--status-alert-default)' sx={{ py: 2 }}>
+          <Typography variant='bodysmall' color='var(--status-alert-default)' sx={{ py: 2 }}>
             {error}
           </Typography>
         )}
 
         {!loading && !error && !hasSearched && (
-          <Typography variant='body2' color='var(--text-secondary)' sx={{ py: 2 }}>
+          <Typography variant='bodysmall' color='var(--text-secondary)' sx={{ py: 2 }}>
             Search a ZIP code or address to see hospitals, shelters and other help near you.
           </Typography>
         )}
 
         {!loading && !error && hasSearched && resources.length === 0 && (
-          <Typography variant='body2' color='var(--text-secondary)' sx={{ py: 2 }}>
+          <Typography variant='bodysmall' color='var(--text-secondary)' sx={{ py: 2 }}>
             {totalCount === 0
               ? 'No resources found within about 6 miles. Try a different ZIP code.'
               : 'None of this type nearby. Try another filter.'}
@@ -257,7 +257,7 @@ export function ResourceSheet({
 
         {/* the resource data comes from OpenStreetMap, so it needs credit here too */}
         {hasSearched && !loading && (
-          <Typography variant='caption' color='var(--text-secondary)' component='p' sx={{ pt: 2 }}>
+          <Typography variant='caption' color='var(--text-secondary)' sx={{ pt: 2 }}>
             Resource data © OpenStreetMap contributors. Call ahead to confirm hours and services.
           </Typography>
         )}
@@ -367,10 +367,10 @@ function ResourceRow({
           </span>
         </Box>
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant='subtitle2' component='p' sx={{ fontWeight: 600 }}>
+          <Typography variant='subtitle2' sx={{ fontWeight: 600 }}>
             {resource.name}
           </Typography>
-          <Typography variant='caption' color='var(--text-secondary)' component='p'>
+          <Typography variant='caption' color='var(--text-secondary)'>
             {resource.address ?? label} · {formatDistance(resource.distanceMeters)}
           </Typography>
         </Box>

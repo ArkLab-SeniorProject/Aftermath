@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../auth/useAuth';
+import { HOME_OPTIONS, HOUSEHOLD_OPTIONS } from '../../components/molecules/quiz/content';
 import {
   GetSituationsByUserDocument,
   type GetSituationsByUserQuery,
@@ -156,23 +157,5 @@ export const insuranceOptions = [
   { value: 'ins_car', label: 'Car insurance' },
 ];
 
-export const homeOptions = [
-  { value: 'own', label: 'I own my home' },
-  { value: 'own_not_land', label: "I own my home but not the land it's on" },
-  { value: 'rent', label: 'I rent my home' },
-  { value: 'unstable_housing', label: "I don't have stable housing right now" },
-  { value: 'prefer_not', label: 'Prefer not to say' },
-];
-
-export const householdOptions = [
-  { value: 'just_me', label: 'Just me' },
-  { value: 'partner', label: 'A partner or spouse' },
-  { value: 'kids', label: 'Children' },
-  { value: 'older', label: 'Someone 65 or older, including me' },
-  { value: 'medical_needs', label: 'Someone with medical needs, including me' },
-  { value: 'access_needs', label: 'Someone with a disability, including me' },
-  { value: 'family', label: 'Other family or friends' },
-  { value: 'roommates', label: 'Roommates' },
-  { value: 'pets', label: 'Pets' },
-  { value: 'prefer_not', label: 'Prefer not to say' },
-];
+export const homeOptions = HOME_OPTIONS;
+export const householdOptions = HOUSEHOLD_OPTIONS;

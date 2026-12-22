@@ -14,7 +14,7 @@ export default function RecoveryHub() {
           textAlign: 'center',
         }}
       >
-        <Typography variant='body2' color='var(--text-secondary)'>
+        <Typography variant='bodysmall' color='var(--text-secondary)'>
           Recovery content in development.
         </Typography>
       </Paper>

@@ -60,10 +60,22 @@ export const typography = {
     lineHeight: '24px',
     fontWeight: 400,
   },
-  labelDefault: {
+  buttonLabel: {
+    fontFamily: fontFamilies.body,
+    fontSize: 'var(--button-label-font-size)',
+    lineHeight: 'var(--button-label-line-height)',
+    fontWeight: 'var(--button-label-font-weight)',
+  },
+  bodySmallDefault: {
     fontFamily: fontFamilies.body,
     fontSize: '16px',
     lineHeight: '20px',
+    fontWeight: 400,
+  },
+  captionDefault: {
+    fontFamily: fontFamilies.body,
+    fontSize: '12px',
+    lineHeight: '16px',
     fontWeight: 400,
   },
 } as const;

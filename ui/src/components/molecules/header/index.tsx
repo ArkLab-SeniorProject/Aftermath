@@ -46,14 +46,14 @@ export function Header({ user }: HeaderProps) {
           Senior Project
         </Typography>
         {orgName && (
-          <Typography variant='body2' color='var(--text-secondary)'>
+          <Typography variant='bodysmall' color='var(--text-secondary)'>
             {orgName}
           </Typography>
         )}
       </Box>
       <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1 }}>
         {userDisplayName ? (
-          <Typography variant='body2'>{userDisplayName}</Typography>
+          <Typography variant='bodysmall'>{userDisplayName}</Typography>
         ) : (
           <Button
             variant='text'
