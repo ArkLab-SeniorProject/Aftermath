@@ -26,32 +26,32 @@ export const fontFamilies = {
 export const typography = {
   h1: {
     fontFamily: fontFamilies.heading,
-    fontSize: { xs: '36px', md: '48px' },
-    lineHeight: { xs: '44px', md: '56px' },
+    fontSize: { xs: '28px', md: '48px' },
+    lineHeight: { xs: '34px', md: '56px' },
     fontWeight: 600,
   },
   h2: {
     fontFamily: fontFamilies.heading,
-    fontSize: { xs: '28px', md: '40px' },
-    lineHeight: { xs: '36px', md: '48px' },
+    fontSize: { xs: '24px', md: '40px' },
+    lineHeight: { xs: '30px', md: '48px' },
     fontWeight: 600,
   },
   h3: {
     fontFamily: fontFamilies.heading,
-    fontSize: { xs: '24px', md: '32px' },
-    lineHeight: { xs: '32px', md: '40px' },
+    fontSize: { xs: '20px', md: '32px' },
+    lineHeight: { xs: '26px', md: '40px' },
     fontWeight: 600,
   },
   h4: {
     fontFamily: fontFamilies.heading,
-    fontSize: { xs: '20px', md: '24px' },
-    lineHeight: { xs: '28px', md: '32px' },
+    fontSize: { xs: '16px', md: '24px' },
+    lineHeight: { xs: '22px', md: '32px' },
     fontWeight: 600,
   },
   bodyLarge: {
     fontFamily: fontFamilies.body,
-    fontSize: '18px',
-    lineHeight: '28px',
+    fontSize: '16px',
+    lineHeight: '24px',
     fontWeight: 400,
   },
   bodyDefault: {
@@ -62,7 +62,7 @@ export const typography = {
   },
   labelDefault: {
     fontFamily: fontFamilies.body,
-    fontSize: '14px',
+    fontSize: '16px',
     lineHeight: '20px',
     fontWeight: 400,
   },
