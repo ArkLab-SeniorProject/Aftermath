@@ -178,7 +178,7 @@ export default function MapPage() {
         />
       </Box>
 
-      {/* search bar */}
+      {/* search bar (Figma: "Search field" — white pill, 1 px dark outline, 36 px tall) */}
       <Box
         component='form'
         onSubmit={(e) => {
@@ -187,24 +187,27 @@ export default function MapPage() {
         }}
         sx={{
           position: 'absolute',
-          top: '12px',
-          left: '12px',
-          right: '12px',
+          top: '13px',
+          left: '16px',
+          right: '16px',
           zIndex: 1000,
           display: 'flex',
           alignItems: 'center',
-          gap: 1,
-          backgroundColor: 'var(--surface-default)',
+          boxSizing: 'border-box',
+          backgroundColor: 'var(--neutral-50)',
           border: '1px solid var(--text-primary)',
           borderRadius: '9999px',
-          px: 1.5,
-          height: '44px',
+          p: '8px',
+          height: '36px',
           maxWidth: '600px',
           mx: 'auto',
-          boxShadow: '0 1px 6px color-mix(in srgb, var(--neutral-950) 15%, transparent)',
         }}
       >
-        <span className='material-symbols-outlined' aria-hidden='true' style={{ fontSize: 22 }}>
+        <span
+          className='material-symbols-outlined'
+          aria-hidden='true'
+          style={{ fontSize: 16, padding: '0 8px', color: 'var(--text-primary)' }}
+        >
           search
         </span>
         <input
@@ -213,8 +216,12 @@ export default function MapPage() {
             minWidth: 0,
             border: 0,
             outline: 'none',
-            fontSize: '1rem',
-            fontFamily: 'inherit',
+            paddingLeft: '8px',
+            paddingRight: '8px',
+            fontFamily: 'var(--font-family-body)',
+            fontSize: '16px',
+            lineHeight: '24px',
+            color: 'var(--text-primary)',
             backgroundColor: 'transparent',
             '::placeholder': { color: 'var(--text-tertiary)', opacity: 1 },
           })}
