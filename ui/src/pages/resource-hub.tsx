@@ -1,232 +1,647 @@
+import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/useAuth';
-import { Box, Paper, Typography } from '../components/base-web';
+import { Box, Button, IconButton, Paper, Typography } from '../components/base-web';
 import { PageContainer } from '../components/molecules/page-container';
-import { PageHeader } from '../components/molecules/page-header';
-import { artworkPatterns, fontSizes, radii } from '../theme';
+import {
+  GeocodeZipDocument,
+  type GeocodeZipQuery,
+  type GeocodeZipQueryVariables,
+} from '../generated';
+import { apolloClient } from '../lib/apollo-client';
+import { fontSizes, radii } from '../theme';
 import { useSituationRecord } from './profile/data';
 
-const START_HERE_RESOURCES = [
-  'Applying for help from FEMA',
-  'Preparing your papers for FEMA',
-  'Understanding your FEMA letter and next steps on appealing',
-  "How to know when it's safe to return home",
-  'Keeping a record of your damage and costs',
-  'Talking to someone through the Disaster Distress Helpline',
+type DashboardState = 'new' | 'active' | 'multiple';
+type DeclarationStatus = 'active' | 'closed' | 'none';
+
+interface DeclarationSummary {
+  status: DeclarationStatus;
+  declarationCode?: string;
+  declaredDate?: string;
+  deadline?: string;
+}
+
+interface OpenFemaResponse {
+  DisasterDeclarationsSummaries?: Array<{
+    disasterNumber: number;
+    femaDeclarationString?: string;
+    declarationDate: string;
+    lastIAFilingDate?: string | null;
+    fipsCountyCode?: string;
+  }>;
+}
+
+interface DashboardLocation {
+  zip?: string | null;
+  city?: string | null;
+  stateCode?: string | null;
+  state?: string | null;
+  stateFips?: string | null;
+  countyFips?: string | null;
+}
+
+const GUIDES = {
+  fema: { title: 'Understanding your FEMA letter', category: 'Start here' },
+  repairs: { title: 'Paying for repairs to your home', category: 'Repairs' },
+  housing: { title: 'Finding a place to stay', category: 'Housing' },
+  generator: { title: 'Using a generator safely', category: 'Utilities' },
+  apply: { title: 'Applying for help from FEMA', category: 'Start here' },
+};
+
+const PREVIEW_OPTIONS: { state: DashboardState; label: string }[] = [
+  { state: 'new', label: 'New user' },
+  { state: 'active', label: 'One active guide' },
+  { state: 'multiple', label: 'Multiple guides' },
 ];
 
-const RESOURCE_FILTERS = ['All', 'Health', 'Repairs', 'Housing', 'Belongings'] as const;
-const CATEGORY_ORDER = ['health', 'repairs', 'housing', 'belongings'] as const;
-const CATEGORY_TAG_COLORS = {
-  health: { bg: 'var(--tag-health-tint)', text: 'var(--tag-health-on-tint)' },
-  repairs: { bg: 'var(--tag-repairs-tint)', text: 'var(--tag-repairs-on-tint)' },
-  housing: { bg: 'var(--tag-housing-tint)', text: 'var(--tag-housing-on-tint)' },
-  belongings: { bg: 'var(--tag-belongings-tint)', text: 'var(--tag-belongings-on-tint)' },
-} as const;
-const RESOURCE_CARDS = Array.from({ length: 5 }, (_, index) => ({
-  id: index,
-  title: 'Understanding your FEMA letter and next steps on appealing',
-}));
+const BOOKMARKS = ['fema', 'repairs', 'generator'];
 
-function SectionHeading({ children, seeAll = false }: { children: string; seeAll?: boolean }) {
+function formatDate(value?: string) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+function useResolvedLocation(sourceLocation: DashboardLocation | null | undefined) {
+  const [location, setLocation] = useState<DashboardLocation | null>(sourceLocation ?? null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    setLocation(sourceLocation ?? null);
+    setError('');
+    if (
+      !sourceLocation?.zip ||
+      (sourceLocation.city &&
+        (sourceLocation.stateCode || sourceLocation.state) &&
+        sourceLocation.stateFips &&
+        sourceLocation.countyFips)
+    ) {
+      setLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setLoading(true);
+    void apolloClient
+      .query<GeocodeZipQuery, GeocodeZipQueryVariables>({
+        query: GeocodeZipDocument,
+        variables: { zip: sourceLocation.zip },
+        fetchPolicy: 'network-only',
+      })
+      .then(({ data }) => {
+        const geocoded = data?.geocodeZip;
+        if (!geocoded) throw new Error('No location details were returned for this ZIP code.');
+        if (!cancelled) {
+          setLocation({
+            ...sourceLocation,
+            city: sourceLocation.city ?? geocoded.city,
+            stateCode: sourceLocation.stateCode ?? geocoded.stateCode,
+            state: sourceLocation.state ?? undefined,
+            stateFips: sourceLocation.stateFips ?? geocoded.stateFips,
+            countyFips: sourceLocation.countyFips ?? geocoded.countyFips,
+          });
+        }
+      })
+      .catch((lookupError: unknown) => {
+        if (!cancelled) {
+          setError(
+            lookupError instanceof Error
+              ? lookupError.message
+              : 'Unable to look up location details.'
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    sourceLocation?.zip,
+    sourceLocation?.city,
+    sourceLocation?.stateCode,
+    sourceLocation?.state,
+    sourceLocation?.stateFips,
+    sourceLocation?.countyFips,
+  ]);
+
+  return { location, loading, error };
+}
+
+function useMajorDisasterDeclaration(
+  location: DashboardLocation | null,
+  preferredDisaster: string | null | undefined,
+  locationLoading: boolean,
+  locationError: string
+) {
+  const [declaration, setDeclaration] = useState<DeclarationSummary | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadDeclaration = async () => {
+      setDeclaration(null);
+      setError('');
+      if (locationLoading) {
+        setLoading(true);
+        return;
+      }
+      if (!location?.zip && (!location?.stateFips || !location?.countyFips)) {
+        setLoading(false);
+        return;
+      }
+      if (!location?.stateFips || !location.countyFips) {
+        setLoading(!locationError && !!location?.zip);
+        if (locationError) setError(locationError);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const stateFips = location.stateFips;
+        const countyFips = location.countyFips;
+
+        const filter = [
+          `fipsStateCode eq '${stateFips}'`,
+          `(fipsCountyCode eq '${countyFips}' or fipsCountyCode eq '000')`,
+          "declarationType eq 'DR'",
+          '(iaProgramDeclared eq true or ihProgramDeclared eq true)',
+        ].join(' and ');
+        const params = new URLSearchParams({
+          $filter: filter,
+          $select:
+            'disasterNumber,femaDeclarationString,declarationDate,lastIAFilingDate,fipsCountyCode',
+          $orderby: 'declarationDate desc',
+          $top: '100',
+        });
+        const response = await fetch(
+          `https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries?${params.toString()}`,
+          { signal: AbortSignal.timeout(10000) }
+        );
+        if (!response.ok) throw new Error(`FEMA lookup failed (${response.status}).`);
+        const result = (await response.json()) as OpenFemaResponse;
+        const rows = result.DisasterDeclarationsSummaries ?? [];
+        const mostRecent =
+          (preferredDisaster
+            ? rows.find((row) => row.femaDeclarationString === preferredDisaster)
+            : undefined) ??
+          rows.find((row) => row.fipsCountyCode === countyFips) ??
+          rows[0];
+        if (!mostRecent) {
+          if (!cancelled) setDeclaration({ status: 'none' });
+          return;
+        }
+
+        const deadlinePassed =
+          !!mostRecent.lastIAFilingDate &&
+          mostRecent.lastIAFilingDate.slice(0, 10) < new Date().toISOString().slice(0, 10);
+        if (!cancelled) {
+          setDeclaration({
+            status: deadlinePassed ? 'closed' : 'active',
+            declarationCode:
+              mostRecent.femaDeclarationString ?? `DR-${mostRecent.disasterNumber}`,
+            declaredDate: mostRecent.declarationDate,
+            deadline: mostRecent.lastIAFilingDate ?? undefined,
+          });
+        }
+      } catch (loadError) {
+        if (!cancelled) {
+          setError(
+            loadError instanceof Error ? loadError.message : 'Unable to load FEMA information.'
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void loadDeclaration();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    location?.zip,
+    location?.stateFips,
+    location?.countyFips,
+    preferredDisaster,
+    locationLoading,
+    locationError,
+  ]);
+
+  return {
+    declaration,
+    error,
+    loading,
+    hasLocation: !!location?.zip || !!(location?.stateFips && location.countyFips),
+  };
+}
+
+function SectionHeading({
+  children,
+  action,
+}: {
+  children: string;
+  action?: string;
+}) {
   return (
     <Box
       sx={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        mb: 1,
+        mb: 1.25,
       }}
     >
-      <Typography variant='h6' sx={{ fontSize: fontSizes.xl, lineHeight: 1.3, fontWeight: 700 }}>
+      <Typography sx={{ fontSize: fontSizes.xl, lineHeight: 1.3, fontWeight: 700 }}>
         {children}
       </Typography>
-      {seeAll && (
-        <Typography
-          component='span'
-          sx={{ fontSize: fontSizes.base, lineHeight: 1.3, textDecoration: 'underline' }}
-        >
-          See all
+      {action && (
+        <Typography sx={{ fontSize: fontSizes.base, textDecoration: 'underline' }}>
+          {action}
         </Typography>
       )}
     </Box>
   );
 }
 
-function BookmarkIcon() {
+function Symbol({ children, sx }: { children: string; sx?: Record<string, unknown> }) {
   return (
     <Box
       component='span'
       aria-hidden='true'
       className='material-symbols-outlined'
-      sx={{ fontSize: '20px', lineHeight: 1 }}
+      sx={{ fontSize: '24px', lineHeight: 1, ...sx }}
     >
-      bookmark
+      {children}
     </Box>
   );
 }
 
-function ResourceArtwork({ variant = 'guide' }: { variant?: 'guide' | 'blue' }) {
+function DeclarationBanner({
+  declaration,
+  error,
+  loading,
+  hasLocation,
+}: ReturnType<typeof useMajorDisasterDeclaration>) {
+  const [expanded, setExpanded] = useState(true);
+  const variant = !hasLocation
+    ? {
+        title: 'Set your location for FEMA updates',
+        description: 'Add your location to check for declarations and application deadlines.',
+        bg: 'var(--status-neutral-bg)',
+        iconBg: 'var(--neutral-400)',
+        iconColor: 'var(--status-neutral-text)',
+        icon: 'info',
+      }
+    : error
+      ? {
+          title: 'Unable to check FEMA declarations',
+          description: error,
+          bg: 'var(--status-neutral-bg)',
+          iconBg: 'var(--neutral-400)',
+          iconColor: 'var(--status-neutral-text)',
+          icon: 'info',
+        }
+      : loading
+        ? {
+            title: 'Checking FEMA declarations',
+            description: 'Checking for assistance in your area…',
+            bg: 'var(--status-neutral-bg)',
+            iconBg: 'var(--neutral-400)',
+            iconColor: 'var(--status-neutral-text)',
+            icon: 'info',
+          }
+    : declaration?.status === 'closed'
+      ? {
+          title: 'FEMA applications have closed',
+          description: 'The deadline to apply for help from FEMA for this disaster has passed.',
+          bg: 'var(--status-warning-bg)',
+          iconBg: 'var(--yellow-300)',
+          iconColor: 'var(--status-warning-text)',
+          icon: 'info',
+        }
+      : declaration?.status === 'none'
+        ? {
+            title: 'No federal disaster declaration',
+            description:
+              'FEMA has not declared an active disaster in your area, but resources are still available to support you.',
+            bg: 'var(--status-neutral-bg)',
+            iconBg: 'var(--neutral-400)',
+            iconColor: 'var(--status-neutral-text)',
+            icon: 'info',
+          }
+        : {
+            title: 'Major Disaster Declaration',
+            description: 'You can apply for help from FEMA.',
+            bg: 'var(--status-alert-bg)',
+            iconBg: 'var(--red-300)',
+            iconColor: 'var(--status-alert-text)',
+            icon: 'warning',
+          };
+
+  return (
+    <Box
+      component='section'
+      aria-label='FEMA disaster declaration'
+      sx={{
+        mx: -2,
+        px: 2,
+        py: 1.75,
+        bgcolor: variant.bg,
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: 1.5,
+      }}
+    >
+      <Box
+        sx={{
+          width: 48,
+          height: 48,
+          flexShrink: 0,
+          display: 'grid',
+          placeItems: 'center',
+          borderRadius: '6px',
+          bgcolor: variant.iconBg,
+          color: variant.iconColor,
+        }}
+      >
+        <Symbol sx={{ fontSize: '32px' }}>{variant.icon}</Symbol>
+      </Box>
+      <Box sx={{ minWidth: 0, flex: 1 }}>
+        <Typography sx={{ fontSize: fontSizes.md, lineHeight: 1.4, fontWeight: 700 }}>
+          {variant.title}
+        </Typography>
+        {expanded && (
+          <>
+            <Typography
+              role={error ? 'alert' : 'status'}
+              sx={{ mt: 0.25, color: 'var(--text-secondary)', lineHeight: 1.4 }}
+            >
+              {variant.description}
+            </Typography>
+            {declaration?.status !== 'none' && declaration?.declarationCode && (
+              <>
+                <Typography
+                  sx={{ mt: 0.5, fontSize: fontSizes.xs, lineHeight: 1.4, color: 'var(--text-tertiary)' }}
+                >
+                  {declaration.declarationCode}
+                  {declaration.status === 'closed' && declaration.deadline
+                    ? ` · Closed ${formatDate(declaration.deadline)}`
+                    : declaration.declaredDate
+                      ? ` · Declared ${formatDate(declaration.declaredDate)}`
+                      : ''}
+                </Typography>
+                {declaration.status === 'active' && declaration.deadline && (
+                  <Typography
+                    sx={{ fontSize: fontSizes.xs, lineHeight: 1.4, color: 'var(--text-tertiary)' }}
+                  >
+                    Apply by: {formatDate(declaration.deadline)}
+                  </Typography>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </Box>
+      <IconButton
+        aria-label={expanded ? 'Collapse FEMA declaration details' : 'Expand FEMA declaration details'}
+        aria-expanded={expanded}
+        onClick={() => setExpanded((open) => !open)}
+        sx={{ mt: -0.5, p: 0.5, color: 'var(--text-primary)' }}
+      >
+        <Symbol sx={{ fontSize: '28px' }}>{expanded ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}</Symbol>
+      </IconButton>
+    </Box>
+  );
+}
+
+function CategoryBadge({ children }: { children: string }) {
+  const isStart = children === 'Start here';
+  const categoryVars: Record<string, [string, string]> = {
+    Repairs: ['var(--tag-repairs-fill)', 'var(--tag-repairs-on-fill)'],
+    Housing: ['var(--tag-housing-fill)', 'var(--tag-housing-on-fill)'],
+    Utilities: ['var(--tag-utilities-fill)', 'var(--tag-utilities-on-fill)'],
+  };
+  const [background, color] = isStart
+    ? ['var(--tag-start-here-fill)', 'var(--tag-start-here-on-fill)']
+    : (categoryVars[children] ?? ['var(--tag-default-fill)', 'var(--tag-default-on-fill)']);
+  return (
+    <Box
+      component='span'
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 0.5,
+        px: 1,
+        py: 0.375,
+        borderRadius: radii.pill,
+        bgcolor: background,
+        color,
+        fontSize: fontSizes.xs,
+        lineHeight: 1.2,
+      }}
+    >
+      {isStart && <Symbol sx={{ fontSize: '13px' }}>flag</Symbol>}
+      {children}
+    </Box>
+  );
+}
+
+function GuideArtwork({ large = false, square = false }: { large?: boolean; square?: boolean }) {
   return (
     <Box
       aria-hidden='true'
       sx={{
-        height: variant === 'guide' ? 80 : 76,
-        backgroundImage: artworkPatterns[variant],
-      }}
-    />
-  );
-}
-
-function StartHereCard({ title }: { title: string }) {
-  return (
-    <Paper
-      sx={{
-        overflow: 'hidden',
-        borderRadius: '12px',
-        borderColor: 'var(--border-default)',
-        minWidth: 0,
+        width: '100%',
+        height: square ? 'auto' : large ? 170 : 108,
+        aspectRatio: square ? '1 / 1' : undefined,
+        bgcolor: 'var(--neutral-200)',
       }}
     >
-      <Box sx={{ position: 'relative' }}>
-        <ResourceArtwork />
-        <Box
-          sx={{
-            position: 'absolute',
-            top: '8px',
-            right: '8px',
-            color: 'var(--action-primary-default)',
-          }}
-        >
-          <BookmarkIcon />
-        </Box>
-      </Box>
-      <Box sx={{ px: 1, py: 0.75, overflow: 'hidden' }}>
-        <Typography
-          component='div'
-          sx={{
-            overflow: 'hidden',
-            fontSize: fontSizes.base,
-            lineHeight: '18px',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-          }}
-        >
-          {title}
-        </Typography>
-      </Box>
-    </Paper>
+    </Box>
   );
 }
 
-function BookmarkCard({
+function BookmarkMark({ saved = true }: { saved?: boolean }) {
+  return (
+    <Box
+      aria-hidden='true'
+      sx={{
+        width: 36,
+        height: 36,
+        display: 'grid',
+        placeItems: 'center',
+        borderRadius: '50%',
+        color: 'var(--action-primary-default)',
+        bgcolor: 'var(--surface-default)',
+        boxShadow: '0 1px 5px #0000001a',
+      }}
+    >
+      <Symbol sx={{ fontSize: '20px' }}>{saved ? 'bookmark' : 'bookmark_border'}</Symbol>
+    </Box>
+  );
+}
+
+function GuideCard({
   title,
   category,
+  saved,
+  featured = false,
+  progress,
 }: {
   title: string;
   category: string;
+  saved: boolean;
+  featured?: boolean;
+  progress?: { label: string; done: number; total: number };
 }) {
   return (
     <Paper
       sx={{
+        width: featured ? '100%' : 220,
+        minWidth: featured ? 0 : 220,
+        flexShrink: featured ? 1 : 0,
         overflow: 'hidden',
-        borderRadius: '12px',
-        minWidth: 220,
-        maxWidth: 220,
+        borderRadius: radii.card,
+        borderColor: 'var(--border-default)',
       }}
     >
-      <Box sx={{ position: 'relative' }}>
-        <ResourceArtwork variant='blue' />
-        <Typography
-          component='span'
-          sx={{
-            position: 'absolute',
-            top: '8px',
-            left: '8px',
-            px: 1,
-            py: 0.375,
-            bgcolor: 'var(--tag-repairs-fill)',
-            color: 'var(--tag-repairs-on-fill)',
-            borderRadius: radii.pill,
-            fontSize: fontSizes.xs,
-            lineHeight: 1.2,
-          }}
-        >
-          {category}
-        </Typography>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1fr)',
+          gridTemplateRows: 'minmax(0, 1fr)',
+        }}
+      >
+        <Box sx={{ gridColumn: '1', gridRow: '1' }}>
+          <GuideArtwork large={featured} />
+        </Box>
         <Box
           sx={{
-            position: 'absolute',
-            top: '8px',
-            right: '8px',
-            color: 'var(--action-primary-default)',
+            gridColumn: '1',
+            gridRow: '1',
+            zIndex: 1,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            p: 1,
           }}
         >
-          <BookmarkIcon />
+          <CategoryBadge>{category}</CategoryBadge>
+          <BookmarkMark saved={saved} />
         </Box>
       </Box>
-      <Typography sx={{ px: 1, py: 1, fontSize: fontSizes.base, lineHeight: 1.3 }}>
-        {title}
-      </Typography>
-    </Paper>
-  );
-}
-
-function FeaturedResourceCard() {
-  return (
-    <Paper
-      sx={{
-        overflow: 'hidden',
-        borderRadius: '12px',
-        minWidth: 160,
-        maxWidth: 160,
-      }}
-    >
-      <Box sx={{ position: 'relative' }}>
-        <ResourceArtwork variant='blue' />
-        <Typography
-          component='span'
-          sx={{
-            position: 'absolute',
-            top: '8px',
-            left: '8px',
-            px: 1,
-            py: 0.375,
-            bgcolor: 'var(--tag-repairs-fill)',
-            color: 'var(--tag-repairs-on-fill)',
-            borderRadius: radii.pill,
-            fontSize: fontSizes.xs,
-            lineHeight: 1.2,
-          }}
-        >
-          Repairs
-        </Typography>
-        <Box
-          sx={{
-            position: 'absolute',
-            top: '8px',
-            right: '8px',
-            color: 'var(--action-primary-default)',
-          }}
-        >
-          <BookmarkIcon />
+      {featured ? (
+        <Box sx={{ p: 1.75 }}>
+          <Typography
+            sx={{
+              mb: 0.75,
+              fontSize: fontSizes.xs,
+              lineHeight: 1.3,
+              color: 'var(--text-tertiary)',
+              textTransform: 'uppercase',
+            }}
+          >
+            {progress?.label ?? 'Your next step'}
+          </Typography>
+          <Typography sx={{ mb: 1.25, fontSize: fontSizes.xl, lineHeight: 1.3, fontWeight: 600 }}>
+            {title}
+          </Typography>
+          {progress && (
+            <>
+              <Box
+                role='progressbar'
+                aria-label='Guide checklist progress'
+                aria-valuenow={progress.done}
+                aria-valuemin={0}
+                aria-valuemax={progress.total}
+                sx={{
+                  height: 6,
+                  mb: 0.5,
+                  overflow: 'hidden',
+                  borderRadius: radii.pill,
+                  bgcolor: 'var(--neutral-200)',
+                }}
+              >
+                <Box
+                  sx={{
+                    width: `${(progress.done / progress.total) * 100}%`,
+                    height: '100%',
+                    borderRadius: radii.pill,
+                    bgcolor: 'var(--action-primary-default)',
+                  }}
+                />
+              </Box>
+              <Typography sx={{ mb: 1, fontSize: fontSizes.xs, color: 'var(--text-tertiary)' }}>
+                {progress.done} of {progress.total} checklist items done
+              </Typography>
+            </>
+          )}
+          <Box
+            sx={{
+              width: '100%',
+              minHeight: 48,
+              display: 'grid',
+              placeItems: 'center',
+              borderRadius: radii.pill,
+              bgcolor: 'var(--primary-100)',
+              color: 'var(--primary-900)',
+              fontSize: fontSizes.base,
+              fontWeight: 500,
+            }}
+          >
+            {progress ? 'Continue guide' : 'Start guide'}
+          </Box>
         </Box>
-      </Box>
-      <Box sx={{ px: 1, py: 0.75, overflow: 'hidden' }}>
-        <Typography
-          component='div'
-          sx={{
-            overflow: 'hidden',
-            fontSize: fontSizes.base,
-            lineHeight: '18px',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-          }}
-        >
-          Understanding your FEMA letter and next steps on appealing
-        </Typography>
-      </Box>
+      ) : (
+        <Box sx={{ px: 1.5, py: 1.25 }}>
+          {progress && (
+            <Box
+              role='progressbar'
+              aria-label={`${title} checklist progress`}
+              aria-valuenow={progress.done}
+              aria-valuemin={0}
+              aria-valuemax={progress.total}
+              sx={{
+                height: 4,
+                mb: 0.75,
+                overflow: 'hidden',
+                borderRadius: radii.pill,
+                bgcolor: 'var(--neutral-200)',
+              }}
+            >
+              <Box
+                sx={{
+                  width: `${(progress.done / progress.total) * 100}%`,
+                  height: '100%',
+                  bgcolor: 'var(--action-primary-default)',
+                }}
+              />
+            </Box>
+          )}
+          <Typography
+            sx={{
+              fontSize: fontSizes.base,
+              lineHeight: 1.3,
+              fontWeight: 500,
+            }}
+          >
+            {title}
+          </Typography>
+        </Box>
+      )}
     </Paper>
   );
 }
@@ -234,287 +649,244 @@ function FeaturedResourceCard() {
 export default function ResourceHub() {
   const { user } = useAuth();
   const { situation } = useSituationRecord();
-
-  const locationLabel = (() => {
-    const loc = situation?.location;
-    if (!loc) return null;
-    const parts: string[] = [];
-    if (loc.city) parts.push(loc.city);
-    if (loc.stateCode) parts.push(loc.stateCode);
-    else if (loc.state) parts.push(loc.state);
-    const cityState = parts.join(', ');
-    if (cityState && loc.zip) return `${cityState} ${loc.zip}`;
-    if (loc.zip) return loc.zip;
-    if (cityState) return cityState;
-    return null;
-  })();
+  const resolvedLocation = useResolvedLocation(situation?.location);
+  const fema = useMajorDisasterDeclaration(
+    resolvedLocation.location,
+    situation?.disaster,
+    resolvedLocation.loading,
+    resolvedLocation.error
+  );
+  const [dashboardState, setDashboardState] = useState<DashboardState>('new');
+  const displayName = user?.firstName?.trim() || user?.email?.split('@')[0] || 'friend';
+  const location = resolvedLocation.location;
+  const cityState = [location?.city, location?.stateCode ?? location?.state]
+    .filter(Boolean)
+    .join(', ');
+  const locationLabel = [cityState, location?.zip].filter(Boolean).join(' ');
+  const hasActiveGuide = dashboardState !== 'new';
+  const primaryGuide = hasActiveGuide ? GUIDES.repairs : GUIDES.fema;
+  const nextGuides =
+    dashboardState === 'new'
+      ? [GUIDES.repairs, GUIDES.apply, GUIDES.housing]
+      : dashboardState === 'active'
+        ? [GUIDES.fema, GUIDES.apply, GUIDES.housing]
+        : [GUIDES.fema, GUIDES.apply, GUIDES.housing];
+  const bookmarkGuides = [
+    { key: 'fema', ...GUIDES.fema },
+    { key: 'repairs', ...GUIDES.repairs },
+    { key: 'generator', ...GUIDES.generator },
+    { key: 'housing', ...GUIDES.housing },
+  ];
 
   return (
     <PageContainer>
-      <PageHeader title='Resource hub' />
-      <Box sx={{ mt: -2, mb: 2.5, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-        <Typography sx={{ fontSize: fontSizes.base, color: 'var(--text-tertiary)' }}>
-          {locationLabel ?? 'Set your location'}
+      <Box sx={{ mb: 2 }}>
+        <Typography sx={{ mb: 0.5, fontSize: fontSizes.sm }}>
+          Hello, {displayName}
         </Typography>
-        <Box
-          component='span'
-          aria-hidden='true'
-          className='material-symbols-outlined'
-          sx={{ fontSize: fontSizes.lg, color: 'var(--text-tertiary)', lineHeight: 1 }}
-        >
-          edit
+        <Typography variant='h4' sx={{ mb: 0.25, fontSize: fontSizes['2xl'], lineHeight: 1.25 }}>
+          Resource hub
+        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'var(--text-tertiary)' }}>
+          <Typography sx={{ fontSize: fontSizes.base }}>
+            {locationLabel || 'Set your location'}
+          </Typography>
+          <Symbol sx={{ fontSize: '16px' }}>edit</Symbol>
+        </Box>
+      </Box>
+
+      <Box
+        component='fieldset'
+        sx={{
+          m: 0,
+          mb: 2,
+          p: 0,
+          border: 0,
+          minWidth: 0,
+        }}
+      >
+        <Typography component='legend' sx={{ mb: 0.75, fontSize: fontSizes.xs, color: 'var(--text-tertiary)' }}>
+          Preview dashboard state
+        </Typography>
+        <Box sx={{ display: 'flex', gap: 0.75, overflowX: 'auto', pb: 0.25 }}>
+          {PREVIEW_OPTIONS.map(({ state, label }) => (
+            <Button
+              key={state}
+              variant={dashboardState === state ? 'contained' : 'outlined'}
+              aria-pressed={dashboardState === state}
+              onClick={() => setDashboardState(state)}
+              sx={{ flexShrink: 0, minHeight: 36, px: 1.5, fontSize: fontSizes.xs }}
+            >
+              {label}
+            </Button>
+          ))}
         </Box>
       </Box>
 
       <Box
         sx={{
           display: 'flex',
-          alignItems: 'center',
-          gap: 1.5,
-          mx: -2,
-          px: 2,
-          py: 1.5,
-          bgcolor: 'var(--status-alert-bg)',
-          color: 'var(--text-primary)',
+          mb: 2,
+          p: 0.5,
+          border: '1px solid var(--border-default)',
+          borderRadius: radii.pill,
         }}
       >
-        <Box
-          aria-hidden='true'
-          className='material-symbols-outlined'
-          sx={{
-            width: 40,
-            height: 40,
-            flexShrink: 0,
-            display: 'grid',
-            placeItems: 'center',
-            borderRadius: '6px',
-            bgcolor: 'var(--red-300)',
-            color: 'var(--status-alert-text)',
-            fontSize: '24px',
-            fontWeight: 600,
-          }}
-        >
-          warning
-        </Box>
-        <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography sx={{ fontSize: fontSizes.md, lineHeight: 1.3, fontWeight: 700 }}>
-            Major Disaster Declaration
-          </Typography>
-          <Typography sx={{ fontSize: fontSizes.base, lineHeight: 1.4 }}>
-            You can apply for help from FEMA.
-          </Typography>
-          <Typography
-            sx={{ fontSize: fontSizes.xs, lineHeight: 1.4, color: 'var(--text-tertiary)' }}
+        {[
+          { label: 'Recovery', selected: true },
+          { label: 'Preparedness', selected: false },
+        ].map((tab) => (
+          <Box
+            key={tab.label}
+            aria-current={tab.selected ? 'page' : undefined}
+            sx={{
+              flex: 1,
+              minHeight: 38,
+              display: 'grid',
+              placeItems: 'center',
+              borderRadius: radii.pill,
+              bgcolor: tab.selected ? 'var(--action-primary-default)' : 'transparent',
+              color: tab.selected ? 'var(--action-primary-on)' : 'var(--text-primary)',
+              fontSize: fontSizes.base,
+              fontWeight: 500,
+            }}
           >
-            DR-XXXX-XX · Declared September XX, 2026
-          </Typography>
-          <Typography
-            sx={{ fontSize: fontSizes.xs, lineHeight: 1.4, color: 'var(--text-tertiary)' }}
-          >
-            Apply by: November XX, 2026
-          </Typography>
-        </Box>
-        <Box
-          aria-hidden='true'
-          sx={{
-            width: 12,
-            height: 12,
-            flexShrink: 0,
-            borderTop: '2px solid var(--text-primary)',
-            borderLeft: '2px solid var(--text-primary)',
-            transform: 'rotate(135deg)',
-            mt: 0.75,
-          }}
+            {tab.label}
+          </Box>
+        ))}
+      </Box>
+
+      <DeclarationBanner {...fema} />
+
+      <Box component='section' sx={{ mt: 2.5 }}>
+        <SectionHeading>Your plan</SectionHeading>
+        <GuideCard
+          featured
+          title={primaryGuide.title}
+          category={primaryGuide.category}
+          saved={BOOKMARKS.includes(hasActiveGuide ? 'repairs' : 'fema')}
+          progress={
+            hasActiveGuide
+              ? { label: 'Continue where you left off', done: 2, total: 5 }
+              : undefined
+          }
         />
       </Box>
 
-      <Box
-        sx={{
-          mx: -1,
-          mt: 2.5,
-          px: 1.5,
-          pt: 1.5,
-          pb: 2,
-          border: '1px solid var(--border-default)',
-          borderRadius: '20px',
-          bgcolor: 'var(--action-primary-subtle)',
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            p: 0.5,
-            mb: 2,
-            bgcolor: 'var(--action-primary-default)',
-            borderRadius: radii.pill,
-          }}
-        >
-          <Box
-            sx={{
-              flex: 1,
-              py: 0.75,
-              borderRadius: radii.pill,
-              bgcolor: 'var(--neutral-50)',
-              textAlign: 'center',
-              fontSize: fontSizes.base,
-              fontWeight: 500,
-              lineHeight: 1.3,
-            }}
-          >
-            Recovery
-          </Box>
-          <Box
-            sx={{
-              flex: 1,
-              py: 0.75,
-              color: 'var(--action-primary-on)',
-              textAlign: 'center',
-              fontSize: fontSizes.base,
-              fontWeight: 500,
-              lineHeight: 1.3,
-            }}
-          >
-            Preparedness
-          </Box>
+      <Box component='section' sx={{ mt: 2 }}>
+        <SectionHeading action='See all'>
+          Up next
+        </SectionHeading>
+        <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 1 }}>
+          {nextGuides.map((guide, index) => {
+            return (
+              <GuideCard
+                key={`${guide.title}-${index}`}
+                title={guide.title}
+                category={guide.category}
+                saved={BOOKMARKS.includes(
+                  guide.title === GUIDES.fema.title
+                    ? 'fema'
+                    : guide.title === GUIDES.repairs.title
+                      ? 'repairs'
+                      : 'housing'
+                )}
+                progress={
+                  dashboardState === 'multiple' && index < 2
+                    ? { label: 'In progress', done: index === 0 ? 1 : 3, total: 5 }
+                    : undefined
+                }
+              />
+            );
+          })}
         </Box>
+      </Box>
 
-        {user && (
-          <Paper
-            sx={{
-              mb: 2,
-              p: 1.5,
-              border: '2px solid var(--tag-default-fill)',
-              borderRadius: '12px',
-            }}
-          >
+      <Box component='section' sx={{ mt: 1.25 }}>
+        <SectionHeading>Need help right now?</SectionHeading>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 1 }}>
+          {[
+            { label: 'Shelter', icon: 'home', color: 'var(--primary-600)', bg: 'var(--primary-100)' },
+            { label: 'Hospital', icon: 'medical_services', color: 'var(--status-alert-default)', bg: 'var(--status-alert-bg)' },
+            { label: 'Pharmacy', icon: 'medication', color: 'var(--category-health-strong)', bg: 'var(--category-health-light)' },
+            { label: 'More', icon: 'more_horiz', color: 'var(--text-secondary)', bg: 'var(--neutral-100)' },
+          ].map((item) => (
             <Box
+              key={item.label}
               sx={{
-                mx: -1.5,
-                mt: -1.5,
-                mb: 1,
-                px: 1.5,
-                py: 1,
-                bgcolor: 'var(--tag-default-fill)',
-                color: 'var(--tag-default-on-fill)',
-                borderRadius: '9px 9px 0 0',
-                fontSize: fontSizes.lg,
-                lineHeight: 1.3,
-                fontWeight: 600,
+                minWidth: 0,
+                minHeight: 88,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 0.75,
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--text-primary)',
               }}
             >
-              Continue where you left off
+              <Box
+                sx={{
+                  width: 54,
+                  height: 54,
+                  display: 'grid',
+                  placeItems: 'center',
+                  border: `2px solid ${item.color}`,
+                  borderRadius: '50%',
+                  bgcolor: item.bg,
+                  color: item.color,
+                }}
+              >
+                <Symbol sx={{ fontSize: '28px' }}>{item.icon}</Symbol>
+              </Box>
+              <Typography sx={{ fontSize: fontSizes.sm }}>{item.label}</Typography>
             </Box>
-            <Typography
-              component='span'
-              sx={{
-                display: 'inline-block',
-                mb: 0.75,
-                px: 1,
-                py: 0.375,
-                bgcolor: 'var(--tag-start-here-fill)',
-                color: 'var(--tag-start-here-on-fill)',
-                borderRadius: radii.pill,
-                fontSize: fontSizes.xs,
-                lineHeight: 1.2,
-              }}
-            >
-              Start here
-            </Typography>
-            <Typography sx={{ fontSize: fontSizes.base, lineHeight: 1.4, mb: 0.75 }}>
-              Understanding your FEMA letter and next steps on appealing
-            </Typography>
-            <Box
-              aria-hidden='true'
-              sx={{
-                height: 6,
-                mb: 0.5,
-                borderRadius: radii.pill,
-                bgcolor: 'var(--neutral-200)',
-              }}
-            />
-            <Typography sx={{ fontSize: fontSizes.xs, lineHeight: 1.3, mb: 1 }}>
-              2 of 6 items marked done
-            </Typography>
-            <Box
-              sx={{
-                py: 0.75,
-                borderRadius: radii.pill,
-                bgcolor: 'var(--action-primary-default)',
-                color: 'var(--action-primary-on)',
-                textAlign: 'center',
-                fontSize: fontSizes.base,
-                fontWeight: 500,
-                lineHeight: 1.3,
-              }}
-            >
-              Continue
-            </Box>
-          </Paper>
-        )}
-
-        <Box sx={{ mb: 2 }}>
-          <SectionHeading seeAll>Bookmarks</SectionHeading>
-          {user ? (
-            <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 0.5 }}>
-              <BookmarkCard title='Paying for repairs to your home' category='Repairs' />
-              <BookmarkCard title='Finding a place to stay' category='Housing' />
-            </Box>
-          ) : (
-            <Typography
-              sx={{ fontSize: fontSizes.base, lineHeight: 1.4, color: 'var(--text-secondary)' }}
-            >
-              You haven&rsquo;t bookmarked any guides yet. Select the bookmark on a guide to keep it
-              here.
-            </Typography>
-          )}
+          ))}
         </Box>
+      </Box>
 
-        <Box sx={{ mb: 2 }}>
-          <SectionHeading>Start here</SectionHeading>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-              gap: 1,
-            }}
-          >
-            {START_HERE_RESOURCES.map((title) => (
-              <StartHereCard key={title} title={title} />
-            ))}
-          </Box>
-        </Box>
-
-        <Box>
-          <SectionHeading seeAll>Resources for you</SectionHeading>
-          <Box sx={{ display: 'flex', gap: 0.75, overflowX: 'auto', mb: 1.25, pb: 0.25 }}>
-            {RESOURCE_FILTERS.map((filter, index) => {
-              const catKey = CATEGORY_ORDER[index - 1];
-              const cat = catKey ? CATEGORY_TAG_COLORS[catKey] : undefined;
-              return (
+      <Box component='section' sx={{ mt: 2 }}>
+        <SectionHeading action='See all'>
+          Bookmarks
+        </SectionHeading>
+        <Paper sx={{ overflow: 'hidden', borderRadius: radii.card }}>
+          {bookmarkGuides
+            .filter(({ key }) => BOOKMARKS.includes(key))
+            .map(({ key, title, category }, index, all) => (
+              <Box
+                key={key}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.25,
+                  p: 1.25,
+                  borderBottom: index === all.length - 1 ? 0 : '1px solid var(--border-default)',
+                }}
+              >
+                <Box sx={{ width: 56, flexShrink: 0, overflow: 'hidden', borderRadius: '10px' }}>
+                  <GuideArtwork square />
+                </Box>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <CategoryBadge>{category}</CategoryBadge>
+                  <Typography sx={{ mt: 0.5, fontSize: fontSizes.md, lineHeight: 1.3, fontWeight: 500 }}>
+                    {title}
+                  </Typography>
+                </Box>
                 <Box
-                  key={filter}
+                  aria-hidden='true'
                   sx={{
+                    width: 32,
+                    height: 32,
                     flexShrink: 0,
-                    px: 1.5,
-                    py: 0.75,
-                    borderRadius: radii.pill,
-                    bgcolor: index === 0 ? 'var(--tag-default-fill)' : cat?.bg,
-                    color: index === 0 ? 'var(--tag-default-on-fill)' : cat?.text,
-                    fontSize: fontSizes.base,
-                    lineHeight: 1.2,
+                    display: 'grid',
+                    placeItems: 'center',
+                    color: 'var(--action-primary-default)',
                   }}
                 >
-                  {filter}
+                  <Symbol sx={{ fontSize: '20px' }}>bookmark</Symbol>
                 </Box>
-              );
-            })}
-          </Box>
-          <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 0.5 }}>
-            {RESOURCE_CARDS.map((card) => (
-              <FeaturedResourceCard key={card.id} />
+              </Box>
             ))}
-          </Box>
-        </Box>
+        </Paper>
       </Box>
     </PageContainer>
   );
