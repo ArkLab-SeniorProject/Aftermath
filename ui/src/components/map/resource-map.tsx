@@ -34,20 +34,22 @@ const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-// round pin with the category's icon (TODO(design): final colors/sizes)
+// Map marker from the Figma "Map pins" component: 40 px circle, 2 px ring in the category color,
+// light tint inside (same values as <CategoryPin> in category-pin.tsx). Selected pins grow to 48 px.
 const iconCache = new Map<string, L.DivIcon>();
 function pinIcon(category: NearbyResourceCategory, selected: boolean): L.DivIcon {
   const key = `${category}-${selected}`;
   const cached = iconCache.get(key);
   if (cached) return cached;
 
-  const { icon, color } = CATEGORIES[category];
-  const size = selected ? 44 : 36;
+  const { icon, iconSize, pinFill, pinBorder } = CATEGORIES[category];
+  const size = selected ? 48 : 40;
+  const glyph = Math.round((iconSize * size) / 40);
   const divIcon = L.divIcon({
     className: '', // removes Leaflet's default white square
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
-    html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:var(--neutral-50);border:2px solid ${color};color:${color};display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px color-mix(in srgb, var(--neutral-950) 30%, transparent);cursor:pointer"><span class="material-symbols-outlined" style="font-size:${size * 0.55}px">${icon}</span></div>`,
+    html: `<div style="box-sizing:border-box;width:${size}px;height:${size}px;border-radius:50%;background:${pinFill};border:${selected ? 3 : 2}px solid ${pinBorder};color:${pinBorder};display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px color-mix(in srgb, var(--neutral-950) 25%, transparent);cursor:pointer"><span class="material-symbols-outlined" style="font-size:${glyph}px">${icon}</span></div>`,
   });
   iconCache.set(key, divIcon);
   return divIcon;

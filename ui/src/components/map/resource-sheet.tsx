@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NearbyResourceCategory } from '../../generated';
 import { Box, CircularProgress, Typography } from '../base-web';
-import { CATEGORIES, CATEGORY_ORDER, formatDistance, googleMapsPlaceUrl } from './categories';
+import {
+  ALL_CHIP,
+  CATEGORIES,
+  CATEGORY_ORDER,
+  TEXT,
+  formatDistance,
+  googleMapsPlaceUrl,
+} from './categories';
+import { CategoryPin } from './category-pin';
 import type { NearbyResource } from './resource-map';
+
+// Styles follow Figma: SR-Aftermath > ✅ Mid-Fi - cleaned up > 2.4 Map (frames 01-03)
 
 // The three states from the mockup:
 //   collapsed = "map-pulled down" (only the title shows)
@@ -115,10 +125,10 @@ export function ResourceSheet({
         zIndex: 1000, // above the map (Leaflet uses up to 1000), below the bottom nav (1100)
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: 'var(--surface-default)',
-        borderTopLeftRadius: '24px',
-        borderTopRightRadius: '24px',
-        boxShadow: '0 -2px 16px color-mix(in srgb, var(--neutral-950) 12%, transparent)',
+        backgroundColor: 'var(--background-page)',
+        borderTopLeftRadius: '35px',
+        borderTopRightRadius: '35px',
+        boxShadow: '0 -4px 19.5px color-mix(in srgb, var(--neutral-950) 15%, transparent)',
         overflow: 'hidden',
       }}
       // height changes on every drag frame, so it goes in style (sx would make a new class each time)
@@ -134,9 +144,9 @@ export function ResourceSheet({
           touchAction: 'none',
           userSelect: 'none',
           cursor: 'grab',
-          px: 2.5,
-          pt: 1,
-          pb: 1,
+          px: '24px',
+          pt: '12px',
+          pb: '12px',
           flexShrink: 0,
         }}
       >
@@ -151,17 +161,18 @@ export function ResourceSheet({
             }
           }}
           sx={{
-            width: '48px',
-            height: '5px',
-            borderRadius: '3px',
-            backgroundColor: 'var(--neutral-400)',
+            width: '76px',
+            height: '7px',
+            borderRadius: '100px',
+            backgroundColor: 'var(--neutral-700)',
             mx: 'auto',
-            mb: 1.5,
+            mb: '12px',
           }}
         />
-        <Typography variant='h5' component='h2'>
+        {/* typography goes in style: index.css styles every #root h2/button/element, and inline wins */}
+        <Box component='h2' sx={{ m: 0, color: 'var(--text-primary)' }} style={TEXT.sheetTitle}>
           Local resources
-        </Typography>
+        </Box>
       </Box>
 
       {/* filter chips (scroll sideways when they don't fit) */}
@@ -170,11 +181,12 @@ export function ResourceSheet({
         aria-label='Filter by type'
         sx={{
           display: 'flex',
-          gap: 1,
+          gap: '6px',
           overflowX: 'auto',
-          px: 2.5,
+          scrollbarWidth: 'none',
+          px: '24px',
           pt: 0,
-          pb: 1.5,
+          pb: '8px',
           m: 0,
           border: 0,
           minWidth: 0,
@@ -182,10 +194,9 @@ export function ResourceSheet({
         }}
       >
         <FilterChip
-          label='All'
-          tagFill='var(--tag-default-fill)'
-          tagOnFill='var(--tag-default-on-fill)'
-          tagOnTint='var(--tag-default-on-tint)'
+          label={ALL_CHIP.label}
+          icon={ALL_CHIP.icon}
+          palette={ALL_CHIP}
           active={filter === 'all'}
           onClick={() => onFilterChange('all')}
         />
@@ -193,9 +204,8 @@ export function ResourceSheet({
           <FilterChip
             key={category}
             label={CATEGORIES[category].pluralLabel}
-            tagFill={CATEGORIES[category].tagFill}
-            tagOnFill={CATEGORIES[category].tagOnFill}
-            tagOnTint={CATEGORIES[category].tagOnTint}
+            icon={CATEGORIES[category].icon}
+            palette={CATEGORIES[category]}
             active={filter === category}
             onClick={() => onFilterChange(category)}
           />
@@ -207,7 +217,7 @@ export function ResourceSheet({
         sx={{
           flex: 1,
           overflowY: 'auto',
-          px: 2.5,
+          px: '24px',
           pb: `${NAV_CLEARANCE}px`,
           overscrollBehavior: 'contain',
         }}
@@ -266,19 +276,18 @@ export function ResourceSheet({
   );
 }
 
+// Figma "Map tags": outlined when off, solid when pressed
 function FilterChip({
   label,
+  icon,
+  palette,
   active,
-  tagFill,
-  tagOnFill,
-  tagOnTint,
   onClick,
 }: {
   label: string;
+  icon: string;
+  palette: { chipBorder: string; chipText: string; chipActiveFill: string; chipActiveText: string };
   active: boolean;
-  tagFill: string;
-  tagOnFill: string;
-  tagOnTint: string;
   onClick: () => void;
 }) {
   return (
@@ -286,25 +295,33 @@ function FilterChip({
       component='button'
       aria-pressed={active}
       onClick={onClick}
+      style={TEXT.labelSmall}
       sx={{
         flexShrink: 0,
-        border: `1px solid ${active ? tagFill : tagOnTint}`,
-        borderRadius: '9999px',
-        px: 1.75,
-        py: 0.5,
-        fontSize: '0.875rem',
-        fontFamily: 'inherit',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '6px',
+        boxSizing: 'border-box',
+        border: `1.5px solid ${active ? palette.chipActiveFill : palette.chipBorder}`,
+        borderRadius: '100px',
+        pl: '12px',
+        pr: '16px',
+        py: '4px',
         cursor: 'pointer',
         whiteSpace: 'nowrap',
-        backgroundColor: active ? tagFill : 'var(--surface-default)',
-        color: active ? tagOnFill : tagOnTint,
+        backgroundColor: active ? palette.chipActiveFill : 'transparent',
+        color: active ? palette.chipActiveText : palette.chipText,
       }}
     >
+      <span aria-hidden='true' className='material-symbols-outlined' style={{ fontSize: 16 }}>
+        {icon}
+      </span>
       {label}
     </Box>
   );
 }
 
+// Figma "map list item": pin, name + address, ↗ — with a 1 px divider under each row
 function ResourceRow({
   resource,
   selected,
@@ -314,17 +331,15 @@ function ResourceRow({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const { icon, color, label } = CATEGORIES[resource.category];
-
   return (
     <Box
       component='li'
       sx={{
         display: 'flex',
         alignItems: 'center',
-        gap: 1.5,
-        py: 1,
-        borderRadius: '12px',
+        gap: '4px',
+        minHeight: '75px',
+        borderBottom: '1px solid var(--border-default)',
         backgroundColor: selected ? 'var(--action-primary-subtle)' : 'transparent',
       }}
     >
@@ -344,35 +359,31 @@ function ResourceRow({
           minWidth: 0,
           display: 'flex',
           alignItems: 'center',
-          gap: 1.5,
+          gap: '4px',
           cursor: 'pointer',
+          alignSelf: 'stretch',
         }}
       >
         <Box
-          aria-hidden='true'
           sx={{
-            width: '40px',
-            height: '40px',
+            width: '48px',
+            height: '52px',
             flexShrink: 0,
-            borderRadius: '50%',
-            border: `2px solid ${color}`,
-            color,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <span className='material-symbols-outlined' style={{ fontSize: 22 }}>
-            {icon}
-          </span>
+          <CategoryPin category={resource.category} />
         </Box>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant='subtitle2' sx={{ fontWeight: 600 }}>
+        <Box sx={{ minWidth: 0, py: '8px' }}>
+          <Box sx={{ color: 'var(--text-primary)' }} style={TEXT.itemTitle}>
             {resource.name}
-          </Typography>
-          <Typography variant='caption' color='var(--text-secondary)'>
-            {resource.address ?? label} · {formatDistance(resource.distanceMeters)}
-          </Typography>
+          </Box>
+          <Box sx={{ color: 'var(--text-secondary)' }} style={TEXT.caption}>
+            {/* distance isn't in the mockup, but it's what people sort by in an emergency */}
+            {resource.address ?? 'Address not listed'} · {formatDistance(resource.distanceMeters)}
+          </Box>
         </Box>
       </Box>
 
@@ -392,11 +403,9 @@ function ResourceRow({
           padding: 0,
           margin: 0,
           backgroundColor: 'transparent',
-          font: 'inherit',
-          textAlign: 'left',
           flexShrink: 0,
-          width: '40px',
-          height: '40px',
+          width: '48px',
+          alignSelf: 'stretch',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -404,8 +413,8 @@ function ResourceRow({
           color: 'var(--text-primary)',
         }}
       >
-        <span className='material-symbols-outlined' style={{ fontSize: 22 }}>
-          north_east
+        <span aria-hidden='true' className='material-symbols-outlined' style={{ fontSize: 24 }}>
+          arrow_outward
         </span>
       </Box>
     </Box>

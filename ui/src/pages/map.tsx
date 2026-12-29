@@ -11,6 +11,7 @@
 import { useStyletron } from 'baseui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth/useAuth';
 import { Box } from '../components/base-web';
 import { ResourceDetails } from '../components/map/resource-details';
 import { type LatLng, type NearbyResource, ResourceMap } from '../components/map/resource-map';
@@ -28,6 +29,7 @@ import {
   type NearbyResourceCategory,
 } from '../generated';
 import { apolloClient } from '../lib/apollo-client';
+import { findSavedQuizZip } from '../lib/saved-quiz-zip';
 
 const SEARCH_RADIUS_METERS = 10_000; // about 6 miles (backend allows 100 to 25,000)
 // the backend's maximum, so filtering by chip doesn't miss places beyond the nearest few hundred
@@ -62,6 +64,7 @@ async function geocode(query: string): Promise<(LatLng & { label: string }) | nu
 export default function MapPage() {
   const [css] = useStyletron();
   const [searchParams] = useSearchParams();
+  const { user, initializing } = useAuth();
   const [query, setQuery] = useState('');
   const [center, setCenter] = useState<LatLng | null>(null);
   const [resources, setResources] = useState<NearbyResource[]>([]);
@@ -140,17 +143,33 @@ export default function MapPage() {
     }
   }, []);
 
-  // LINK POINT: other pages can open the map already searched, ex: navigate(`/map?q=${zip}`)
-  // (a "Find help near me" button on the resource hub, or the recovery plan)
-  // only pass a ZIP this way - a street address in the URL ends up in browser history
-  // TODO: if the user has a saved situation, its location.zip could fill this in instead
+  // What the map opens to:
+  //   1. ?q=<zip> in the URL, if another page linked here with one, ex: navigate(`/map?q=${zip}`)
+  //      (only pass a ZIP this way: a street address in the URL ends up in browser history)
+  //   2. otherwise the ZIP from the user's recovery quiz (this browser first, then their account)
+  //   3. otherwise nothing: the empty map with the search prompt
+  // Runs once per visit, so it never replaces a search the user typed themselves.
+  const autoSearched = useRef(false);
   useEffect(() => {
-    const initial = searchParams.get('q');
-    if (initial) {
-      setQuery(initial);
-      void search(initial);
+    const fromUrl = searchParams.get('q');
+    if (fromUrl) {
+      autoSearched.current = true;
+      setQuery(fromUrl);
+      void search(fromUrl);
+      return;
     }
-  }, [searchParams, search]);
+    if (autoSearched.current || initializing) return; // wait until we know who's logged in
+    autoSearched.current = true;
+
+    // (no cleanup on re-render on purpose: autoSearched already stops a second lookup, and a
+    // cancelled first lookup would leave the map empty)
+    void findSavedQuizZip(user?.id ?? null).then((zip) => {
+      // skip it if the user already started their own search while we were looking
+      if (!zip || latestSearch.current !== 0) return;
+      setQuery(zip);
+      void search(zip);
+    });
+  }, [searchParams, search, user, initializing]);
 
   // a pin or a list row was tapped: move the map there and open the details panel
   const openResource = useCallback((id: string) => {
@@ -178,7 +197,7 @@ export default function MapPage() {
         />
       </Box>
 
-      {/* search bar */}
+      {/* search bar (Figma: "Search field" — white pill, 1 px dark outline, 36 px tall) */}
       <Box
         component='form'
         onSubmit={(e) => {
@@ -187,24 +206,27 @@ export default function MapPage() {
         }}
         sx={{
           position: 'absolute',
-          top: '12px',
-          left: '12px',
-          right: '12px',
+          top: '13px',
+          left: '16px',
+          right: '16px',
           zIndex: 1000,
           display: 'flex',
           alignItems: 'center',
-          gap: 1,
-          backgroundColor: 'var(--surface-default)',
+          boxSizing: 'border-box',
+          backgroundColor: 'var(--neutral-50)',
           border: '1px solid var(--text-primary)',
           borderRadius: '9999px',
-          px: 1.5,
-          height: '44px',
+          p: '8px',
+          height: '36px',
           maxWidth: '600px',
           mx: 'auto',
-          boxShadow: '0 1px 6px color-mix(in srgb, var(--neutral-950) 15%, transparent)',
         }}
       >
-        <span className='material-symbols-outlined' aria-hidden='true' style={{ fontSize: 22 }}>
+        <span
+          className='material-symbols-outlined'
+          aria-hidden='true'
+          style={{ fontSize: 16, padding: '0 8px', color: 'var(--text-primary)' }}
+        >
           search
         </span>
         <input
@@ -213,8 +235,12 @@ export default function MapPage() {
             minWidth: 0,
             border: 0,
             outline: 'none',
-            fontSize: '1rem',
-            fontFamily: 'inherit',
+            paddingLeft: '8px',
+            paddingRight: '8px',
+            fontFamily: 'var(--font-family-body)',
+            fontSize: '16px',
+            lineHeight: '24px',
+            color: 'var(--text-primary)',
             backgroundColor: 'transparent',
             '::placeholder': { color: 'var(--text-tertiary)', opacity: 1 },
           })}
