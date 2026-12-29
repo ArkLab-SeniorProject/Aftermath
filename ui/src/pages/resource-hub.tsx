@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/useAuth';
 import { Box, Button, IconButton, Paper, Typography } from '../components/base-web';
+import { CategoryTag } from '../components/atoms/category-tag';
 import { PageContainer } from '../components/molecules/page-container';
 import {
   GeocodeZipDocument,
@@ -34,6 +35,7 @@ interface OpenFemaResponse {
 interface DashboardLocation {
   zip?: string | null;
   city?: string | null;
+  countyName?: string | null;
   stateCode?: string | null;
   state?: string | null;
   stateFips?: string | null;
@@ -79,8 +81,8 @@ function useResolvedLocation(sourceLocation: DashboardLocation | null | undefine
     setError('');
     if (
       !sourceLocation?.zip ||
-      (sourceLocation.city &&
-        (sourceLocation.stateCode || sourceLocation.state) &&
+      (sourceLocation.countyName &&
+        sourceLocation.stateCode &&
         sourceLocation.stateFips &&
         sourceLocation.countyFips)
     ) {
@@ -104,6 +106,7 @@ function useResolvedLocation(sourceLocation: DashboardLocation | null | undefine
           setLocation({
             ...sourceLocation,
             city: sourceLocation.city ?? geocoded.city,
+            countyName: sourceLocation.countyName ?? geocoded.countyName,
             stateCode: sourceLocation.stateCode ?? geocoded.stateCode,
             state: sourceLocation.state ?? undefined,
             stateFips: sourceLocation.stateFips ?? geocoded.stateFips,
@@ -130,6 +133,7 @@ function useResolvedLocation(sourceLocation: DashboardLocation | null | undefine
   }, [
     sourceLocation?.zip,
     sourceLocation?.city,
+    sourceLocation?.countyName,
     sourceLocation?.stateCode,
     sourceLocation?.state,
     sourceLocation?.stateFips,
@@ -427,38 +431,6 @@ function DeclarationBanner({
   );
 }
 
-function CategoryBadge({ children }: { children: string }) {
-  const isStart = children === 'Start here';
-  const categoryVars: Record<string, [string, string]> = {
-    Repairs: ['var(--tag-repairs-fill)', 'var(--tag-repairs-on-fill)'],
-    Housing: ['var(--tag-housing-fill)', 'var(--tag-housing-on-fill)'],
-    Utilities: ['var(--tag-utilities-fill)', 'var(--tag-utilities-on-fill)'],
-  };
-  const [background, color] = isStart
-    ? ['var(--tag-start-here-fill)', 'var(--tag-start-here-on-fill)']
-    : (categoryVars[children] ?? ['var(--tag-default-fill)', 'var(--tag-default-on-fill)']);
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 0.5,
-        px: 1,
-        py: 0.375,
-        borderRadius: radii.pill,
-        bgcolor: background,
-        color,
-        fontSize: fontSizes.xs,
-        lineHeight: 1.2,
-      }}
-    >
-      {isStart && <Symbol sx={{ fontSize: '13px' }}>flag</Symbol>}
-      {children}
-    </Box>
-  );
-}
-
 function GuideArtwork({ large = false, square = false }: { large?: boolean; square?: boolean }) {
   return (
     <Box
@@ -539,7 +511,7 @@ function GuideCard({
             p: 1,
           }}
         >
-          <CategoryBadge>{category}</CategoryBadge>
+          <CategoryTag category={category} />
           <BookmarkMark saved={saved} />
         </Box>
       </Box>
@@ -648,7 +620,11 @@ function GuideCard({
 
 export default function ResourceHub() {
   const { user } = useAuth();
-  const { situation } = useSituationRecord();
+  const {
+    situation,
+    loading: situationLoading,
+    error: situationError,
+  } = useSituationRecord();
   const resolvedLocation = useResolvedLocation(situation?.location);
   const fema = useMajorDisasterDeclaration(
     resolvedLocation.location,
@@ -659,10 +635,19 @@ export default function ResourceHub() {
   const [dashboardState, setDashboardState] = useState<DashboardState>('new');
   const displayName = user?.firstName?.trim() || user?.email?.split('@')[0] || 'friend';
   const location = resolvedLocation.location;
-  const cityState = [location?.city, location?.stateCode ?? location?.state]
-    .filter(Boolean)
-    .join(', ');
-  const locationLabel = [cityState, location?.zip].filter(Boolean).join(' ');
+  const countyAndState = location?.countyName
+    ? [location.countyName, location.stateCode ?? location.state].filter(Boolean).join(', ')
+    : '';
+  const savedLocationLabel = [countyAndState, location?.zip].filter(Boolean).join(' ');
+  const locationLabel =
+    savedLocationLabel ||
+    (situationLoading || (location?.zip && resolvedLocation.loading)
+      ? 'Loading location…'
+      : location?.zip
+        ? [location.stateCode ?? location.state, location.zip].filter(Boolean).join(' ')
+        : situationError || resolvedLocation.error
+          ? 'Unable to load location'
+          : 'Set your location');
   const hasActiveGuide = dashboardState !== 'new';
   const primaryGuide = hasActiveGuide ? GUIDES.repairs : GUIDES.fema;
   const nextGuides =
@@ -689,7 +674,7 @@ export default function ResourceHub() {
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'var(--text-tertiary)' }}>
           <Typography sx={{ fontSize: fontSizes.base }}>
-            {locationLabel || 'Set your location'}
+            {locationLabel}
           </Typography>
           <Symbol sx={{ fontSize: '16px' }}>edit</Symbol>
         </Box>
@@ -866,7 +851,7 @@ export default function ResourceHub() {
                   <GuideArtwork square />
                 </Box>
                 <Box sx={{ minWidth: 0, flex: 1 }}>
-                  <CategoryBadge>{category}</CategoryBadge>
+                  <CategoryTag category={category} />
                   <Typography sx={{ mt: 0.5, fontSize: fontSizes.md, lineHeight: 1.3, fontWeight: 500 }}>
                     {title}
                   </Typography>

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Db } from 'mongodb';
 import { ObjectId } from 'mongodb';
 import { mapId } from '../../db/mongoHelpers.js';
+import { normalizeResourceSlug } from './resource-slug.js';
 
 const MAX_LIMIT = 100;
 
@@ -88,6 +89,7 @@ function mapResource(doc: any) {
   if (!doc) return null;
   return {
     id: String(doc._id),
+    slug: doc.slug ?? null,
     resourceType: doc.resource_type ?? null,
     title: doc.title ?? null,
     content: doc.content ?? null,
@@ -181,6 +183,12 @@ export const queryResolvers = {
   // resources
   getResource: async (_: unknown, args: { id: string }, ctx: Context) => {
     const doc = await ctx.mongoDb.collection('resources').findOne({ _id: new ObjectId(args.id) });
+    return mapResource(doc);
+  },
+
+  getResourceBySlug: async (_: unknown, args: { slug: string }, ctx: Context) => {
+    const slug = normalizeResourceSlug(args.slug);
+    const doc = await ctx.mongoDb.collection('resources').findOne({ slug });
     return mapResource(doc);
   },
 

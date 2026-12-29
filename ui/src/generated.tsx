@@ -50,6 +50,7 @@ export type CreateResourceInput = {
   lastChecked?: InputMaybe<Scalars['DateTime']['input']>;
   resourceType: Scalars['String']['input'];
   sectionGates?: InputMaybe<Scalars['JSON']['input']>;
+  slug?: InputMaybe<Scalars['String']['input']>;
   sourceUrl?: InputMaybe<Scalars['String']['input']>;
   tags?: InputMaybe<Scalars['JSON']['input']>;
   title: Scalars['String']['input'];
@@ -320,6 +321,7 @@ export type Query = {
   getGuidesByUser: Array<Guide>;
   getMatchingResources: Array<Resource>;
   getResource?: Maybe<Resource>;
+  getResourceBySlug?: Maybe<Resource>;
   getResources: Array<Resource>;
   getSituation?: Maybe<Situation>;
   getSituationsByUser: Array<Situation>;
@@ -388,6 +390,11 @@ export type QueryGetResourceArgs = {
 };
 
 
+export type QueryGetResourceBySlugArgs = {
+  slug: Scalars['String']['input'];
+};
+
+
 export type QueryGetResourcesArgs = {
   guideType?: InputMaybe<GuideType>;
   limit?: InputMaybe<Scalars['Int']['input']>;
@@ -435,6 +442,7 @@ export type Resource = {
   lastChecked?: Maybe<Scalars['DateTime']['output']>;
   resourceType?: Maybe<Scalars['String']['output']>;
   sectionGates?: Maybe<Scalars['JSON']['output']>;
+  slug?: Maybe<Scalars['String']['output']>;
   sourceUrl?: Maybe<Scalars['String']['output']>;
   tags?: Maybe<Scalars['JSON']['output']>;
   title?: Maybe<Scalars['String']['output']>;
@@ -472,6 +480,7 @@ export type UpdateResourceInput = {
   lastChecked?: InputMaybe<Scalars['DateTime']['input']>;
   resourceType?: InputMaybe<Scalars['String']['input']>;
   sectionGates?: InputMaybe<Scalars['JSON']['input']>;
+  slug?: InputMaybe<Scalars['String']['input']>;
   sourceUrl?: InputMaybe<Scalars['String']['input']>;
   tags?: InputMaybe<Scalars['JSON']['input']>;
   title?: InputMaybe<Scalars['String']['input']>;
@@ -628,7 +637,14 @@ export type GetMatchingResourcesQueryVariables = Exact<{
 }>;
 
 
-export type GetMatchingResourcesQuery = { __typename?: 'Query', getMatchingResources: Array<{ __typename?: 'Resource', id: string, resourceType?: string | null, title?: string | null, content?: any | null, tags?: any | null, sourceUrl?: string | null, lastChecked?: any | null, sectionGates?: any | null, guideType?: GuideType | null }> };
+export type GetMatchingResourcesQuery = { __typename?: 'Query', getMatchingResources: Array<{ __typename?: 'Resource', id: string, slug?: string | null, resourceType?: string | null, title?: string | null, content?: any | null, tags?: any | null, sourceUrl?: string | null, lastChecked?: any | null, sectionGates?: any | null, guideType?: GuideType | null }> };
+
+export type GetResourceBySlugQueryVariables = Exact<{
+  slug: Scalars['String']['input'];
+}>;
+
+
+export type GetResourceBySlugQuery = { __typename?: 'Query', getResourceBySlug?: { __typename?: 'Resource', id: string, slug?: string | null, resourceType?: string | null, title?: string | null, content?: any | null, guideType?: GuideType | null, updatedAt?: any | null } | null };
 
 export type GuestSituationFieldsFragment = { __typename?: 'Situation', id: string, userId?: string | null, timeline?: string | null, disaster?: string | null, helpTypes: Array<string>, helpDetails: Array<string>, insurance: Array<string>, homeStatus?: string | null, primaryResidence?: boolean | null, household?: Array<string> | null, femaApplied?: boolean | null, createdAt?: any | null, updatedAt?: any | null, location?: { __typename?: 'Location', zip?: string | null, city?: string | null, state?: string | null, stateCode?: string | null, countryCode?: string | null, stateFips?: string | null, countyFips?: string | null, countyName?: string | null, latitude?: number | null, longitude?: number | null, precision?: LocationPrecision | null } | null };
 
@@ -1339,6 +1355,7 @@ export const GetMatchingResourcesDocument = gql`
     query GetMatchingResources($guideType: GuideType!, $filters: JSON, $limit: Int = 100) {
   getMatchingResources(guideType: $guideType, filters: $filters, limit: $limit) {
     id
+    slug
     resourceType
     title
     content
@@ -1388,6 +1405,55 @@ export type GetMatchingResourcesQueryHookResult = ReturnType<typeof useGetMatchi
 export type GetMatchingResourcesLazyQueryHookResult = ReturnType<typeof useGetMatchingResourcesLazyQuery>;
 export type GetMatchingResourcesSuspenseQueryHookResult = ReturnType<typeof useGetMatchingResourcesSuspenseQuery>;
 export type GetMatchingResourcesQueryResult = ApolloReactCommon.QueryResult<GetMatchingResourcesQuery, GetMatchingResourcesQueryVariables>;
+export const GetResourceBySlugDocument = gql`
+    query GetResourceBySlug($slug: String!) {
+  getResourceBySlug(slug: $slug) {
+    id
+    slug
+    resourceType
+    title
+    content
+    guideType
+    updatedAt
+  }
+}
+    `;
+
+/**
+ * __useGetResourceBySlugQuery__
+ *
+ * To run a query within a React component, call `useGetResourceBySlugQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetResourceBySlugQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetResourceBySlugQuery({
+ *   variables: {
+ *      slug: // value for 'slug'
+ *   },
+ * });
+ */
+export function useGetResourceBySlugQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetResourceBySlugQuery, GetResourceBySlugQueryVariables> & ({ variables: GetResourceBySlugQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetResourceBySlugQuery, GetResourceBySlugQueryVariables>(GetResourceBySlugDocument, options);
+      }
+export function useGetResourceBySlugLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetResourceBySlugQuery, GetResourceBySlugQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetResourceBySlugQuery, GetResourceBySlugQueryVariables>(GetResourceBySlugDocument, options);
+        }
+// @ts-ignore
+export function useGetResourceBySlugSuspenseQuery(baseOptions?: ApolloReactHooks.SuspenseQueryHookOptions<GetResourceBySlugQuery, GetResourceBySlugQueryVariables>): ApolloReactHooks.UseSuspenseQueryResult<GetResourceBySlugQuery, GetResourceBySlugQueryVariables>;
+export function useGetResourceBySlugSuspenseQuery(baseOptions?: ApolloReactHooks.SkipToken | ApolloReactHooks.SuspenseQueryHookOptions<GetResourceBySlugQuery, GetResourceBySlugQueryVariables>): ApolloReactHooks.UseSuspenseQueryResult<GetResourceBySlugQuery | undefined, GetResourceBySlugQueryVariables>;
+export function useGetResourceBySlugSuspenseQuery(baseOptions?: ApolloReactHooks.SkipToken | ApolloReactHooks.SuspenseQueryHookOptions<GetResourceBySlugQuery, GetResourceBySlugQueryVariables>) {
+          const options = baseOptions === ApolloReactHooks.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useSuspenseQuery<GetResourceBySlugQuery, GetResourceBySlugQueryVariables>(GetResourceBySlugDocument, options);
+        }
+export type GetResourceBySlugQueryHookResult = ReturnType<typeof useGetResourceBySlugQuery>;
+export type GetResourceBySlugLazyQueryHookResult = ReturnType<typeof useGetResourceBySlugLazyQuery>;
+export type GetResourceBySlugSuspenseQueryHookResult = ReturnType<typeof useGetResourceBySlugSuspenseQuery>;
+export type GetResourceBySlugQueryResult = ApolloReactCommon.QueryResult<GetResourceBySlugQuery, GetResourceBySlugQueryVariables>;
 export const SaveGuestSituationDocument = gql`
     mutation SaveGuestSituation($input: CreateSituationInput!, $guestToken: String) {
   saveGuestSituation(input: $input, guestToken: $guestToken) {

@@ -1,0 +1,97 @@
+{
+  "_id": "6ad0f85120460eac993d95fd",
+  "slug": "medical-costs",
+  "resource_type": "health",
+  "title": "Covering medical costs and medicine",
+  "guide_type": "recovery",
+  "created_at": "2026-10-15T05:00:00.000Z",
+  "updated_at": "2026-10-15T05:00:00.000Z",
+  "content": {
+    "category": "Health",
+    "description": [
+      "You told us someone was hurt in the disaster and you need to replace medicine or equipment.",
+      "Here are the ways to get help. This guide doesn't apply for anything for you."
+    ],
+    "deadlines": {
+      "applyBy": "January 19, 2027",
+      "appealWithin": "60 days",
+      "appealDescription": "of the date on FEMA's letter",
+      "note": "These dates are set by FEMA for your disaster. Source: OpenFEMA."
+    },
+    "progressIntro": "Progress counts the boxes you tick in this guide. It doesn't mean you've applied or been approved.",
+    "checklist": [
+      {
+        "group": "Do these first",
+        "items": [
+          "Make a list of the medicines you lost, with the dose for each.",
+          "Keep every receipt and bill for care, medicine or equipment.",
+          "If you have health insurance or Medicaid, call the number on your card."
+        ]
+      },
+      {
+        "group": "Have these ready",
+        "items": [
+          "Your insurance or Medicaid card|Ex. the card for your health plan, if you have one",
+          "Your prescriptions|Ex. pill bottles, or a printout from your pharmacy",
+          "Receipts and bills|Ex. pharmacy receipts, or hospital or ambulance bills"
+        ]
+      }
+    ],
+    "waysToGetHelp": [
+      "Your health insurance or Medicaid can help replace medicine and pay for care.",
+      "If you don't have health insurance right now, a federal program may give you free medicine and supplies.",
+      "Community health centers charge based on what you earn.",
+      "FEMA may help pay for medical costs caused by the disaster."
+    ],
+    "sections": [
+      {
+        "title": "If you have health insurance or Medicaid",
+        "steps": [
+          "Call the number on your insurance card.",
+          "Ask how to replace medicine you lost in the disaster.",
+          "Ask what they cover for injuries from the disaster."
+        ]
+      },
+      {
+        "title": "If you don’t have health insurance right now",
+        "paragraphs": [
+          "You may be able to get free medicine and supplies through the Emergency Prescription Assistance Program (EPAP). If you have Medicare or Medicaid, use the section above. EPAP only runs when it has been turned on for your disaster.",
+          "EPAP can cover most prescription medicines, medical supplies like insulin test strips, vaccines, and some equipment like wheelchairs, walkers and canes."
+        ],
+        "steps": [
+          "Call the EPAP hotline at 855-793-7470. They can tell you if EPAP is active for your disaster.",
+          "Ask which pharmacies near you take part.",
+          "Take your prescription, or proof of it, to one of those pharmacies.",
+          "You can get a 30-day supply. You can renew it every 30 days while EPAP is active."
+        ],
+        "action": "Find a pharmacy near you"
+      },
+      {
+        "title": "Care that costs less, based on what you earn",
+        "paragraphs": [
+          "Community health centers charge based on what you earn. They see people without insurance, and people who can't pay."
+        ],
+        "steps": [
+          "Search by ZIP code on HRSA's Find a Health Center.",
+          "Call the center to ask about an appointment and what it costs."
+        ]
+      },
+      {
+        "title": "Help from FEMA",
+        "paragraphs": [
+          "FEMA may help pay for medical costs caused by the disaster, like care for an injury, lost medicine, medical or dental equipment, or an injured service animal. FEMA only pays for what insurance or other help doesn't cover. File with your insurance first, if you have it."
+        ],
+        "callout": "Up to [FEMA's current limit] for disasters declared on or after [date]. FEMA changes this limit every year.",
+        "steps": [
+          "If you haven't applied yet, start with Applying for help from FEMA.",
+          "Apply by the date in Important deadlines above."
+        ]
+      }
+    ],
+    "sources": [
+      { "label": "FEMA · Individuals and Households Program", "url": "https://www.fema.gov/assistance/individual" },
+      { "label": "HRSA · Find a Health Center", "url": "https://findahealthcenter.hrsa.gov/" },
+      { "label": "HHS · Emergency Prescription Assistance Program", "url": "https://aspr.hhs.gov/EPAP/Pages/default.aspx" }
+    ]
+  }
+}

@@ -81,7 +81,16 @@ export function useSituationRecord() {
         fetchPolicy: 'network-only',
       });
       if (currentRequestId === requestId.current) {
-        setSituation(data?.getSituationsByUser[0] ?? readLocalSituation());
+        const situations = [...(data?.getSituationsByUser ?? [])].sort((a, b) => {
+          const aDate = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+          const bDate = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+          return bDate - aDate;
+        });
+        setSituation(
+          situations.find((record) => record.location?.zip) ??
+            situations[0] ??
+            readLocalSituation()
+        );
       }
     } catch (loadError) {
       if (currentRequestId === requestId.current) {

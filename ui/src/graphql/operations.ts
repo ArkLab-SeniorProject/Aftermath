@@ -236,6 +236,7 @@ export const GET_MATCHING_RESOURCES = gql`
   query GetMatchingResources($guideType: GuideType!, $filters: JSON, $limit: Int = 100) {
     getMatchingResources(guideType: $guideType, filters: $filters, limit: $limit) {
       id
+      slug
       resourceType
       title
       content
@@ -244,6 +245,20 @@ export const GET_MATCHING_RESOURCES = gql`
       lastChecked
       sectionGates
       guideType
+    }
+  }
+`;
+
+export const GET_RESOURCE_BY_SLUG = gql`
+  query GetResourceBySlug($slug: String!) {
+    getResourceBySlug(slug: $slug) {
+      id
+      slug
+      resourceType
+      title
+      content
+      guideType
+      updatedAt
     }
   }
 `;

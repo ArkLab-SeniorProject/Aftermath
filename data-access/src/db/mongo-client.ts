@@ -45,6 +45,7 @@ export async function getDb(): Promise<Db> {
 
   await db.collection('users').createIndex({ email: 1 }, { unique: true });
   await db.collection('situation').createIndex({ user_id: 1 }, { unique: true });
+  await db.collection('resources').createIndex({ slug: 1 }, { unique: true, sparse: true });
 
   // guest situations are looked up by the hash of their guest token
   await db

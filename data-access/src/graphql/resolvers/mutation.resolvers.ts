@@ -7,6 +7,7 @@ import { sendPasswordResetEmail } from '../../lib/email.js';
 // NEW: mapSituation now comes from query.resolvers (the duplicate copy in this file was
 // removed), plus the input cleaner that rounds coordinates
 import { mapSituation } from './query.resolvers.js';
+import { normalizeResourceSlug } from './resource-slug.js';
 import { sanitizeSituationInput } from './situation-input.js';
 
 const BCRYPT_ROUNDS = 10;
@@ -29,6 +30,7 @@ export function toSnakeCaseDoc(input: any, idFields: string[] = []) {
     situation: 'situation',
     resourceType: 'resource_type',
     guideType: 'guide_type',
+    slug: 'slug',
     sourceUrl: 'source_url',
     lastChecked: 'last_checked',
     sectionGates: 'section_gates',
@@ -94,6 +96,7 @@ function mapUser(doc: any) {
 function mapResource(doc: any) {
   return {
     id: String(doc._id),
+    slug: doc.slug ?? null,
     resourceType: doc.resource_type ?? null,
     title: doc.title ?? null,
     content: doc.content ?? null,
@@ -354,6 +357,8 @@ export const mutationResolvers = {
   createResource: async (_: unknown, args: any, ctx: Context) => {
     requireAdmin(ctx);
     const doc = toSnakeCaseDoc(args.input);
+    if (doc.slug === null) delete doc.slug;
+    if (doc.slug !== undefined) doc.slug = normalizeResourceSlug(doc.slug);
     const result = await insertAndReturn(ctx.mongoDb, 'resources', doc);
     return mapResource(result);
   },
@@ -361,6 +366,8 @@ export const mutationResolvers = {
   updateResource: async (_: unknown, args: any, ctx: Context) => {
     requireAdmin(ctx);
     const fields = toSnakeCaseDoc(args.input);
+    if (fields.slug === null) delete fields.slug;
+    if (fields.slug !== undefined) fields.slug = normalizeResourceSlug(fields.slug);
     const result = await updateAndReturn(ctx.mongoDb, 'resources', args.id, fields);
     return mapResource(result);
   },

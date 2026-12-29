@@ -192,6 +192,7 @@ export const schema = gql`
   # ── Resource ─────────────────────────────
   type Resource {
     id: ID!
+    slug: String
     resourceType: String
     title: String
     content: JSON
@@ -205,6 +206,7 @@ export const schema = gql`
   }
 
   input CreateResourceInput {
+    slug: String
     resourceType: String!
     title: String!
     content: JSON
@@ -216,6 +218,7 @@ export const schema = gql`
   }
 
   input UpdateResourceInput {
+    slug: String
     resourceType: String
     title: String
     content: JSON
@@ -298,6 +301,7 @@ export const schema = gql`
 
     # Resources
     getResource(id: ID!): Resource
+    getResourceBySlug(slug: String!): Resource
     getResources(resourceType: String, guideType: GuideType, limit: Int = 25, offset: Int = 0): [Resource!]!
     getMatchingResources(guideType: GuideType!, filters: JSON, limit: Int = 100): [Resource!]!
 

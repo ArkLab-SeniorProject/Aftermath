@@ -18,6 +18,7 @@ import AccountDetails from './pages/profile/account-details.tsx';
 import EditSituation from './pages/profile/edit-situation.tsx';
 import ProfileSituation from './pages/profile/situation.tsx';
 import RecoveryHub from './pages/recovery/index.tsx';
+import RecoveryGuide from './pages/recovery/guide.tsx';
 import RecoveryQuiz from './pages/recovery/quiz.tsx';
 import StaySafe from './pages/recovery/stay-safe.tsx';
 import ResetPassword from './pages/reset-password.tsx';
@@ -32,6 +33,8 @@ export default function App() {
           <Route index element={<Landing />} />
           <Route path='map' element={<MapPage />} />
           <Route path='recovery' element={<RecoveryHub />} />
+          <Route path='recovery/:guideId' element={<RecoveryGuide />} />
+          <Route path='recovery/guide/:guideId' element={<RecoveryGuide />} />
           <Route path='recovery/quiz' element={<RecoveryQuiz />} />
           <Route path='recovery/stay-safe' element={<StaySafe />} />
           <Route path='preparedness' element={<PreparednessHub />} />
